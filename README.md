@@ -1,92 +1,124 @@
 # Behemoths
 
-Boss levels for R.E.P.O. The deeper your crew pushes, the more likely the next level turns into a boss level: every monster on it is a towering, tougher, harder-hitting Behemoth, and the orbs they drop are huge, heavy, and worth a small fortune. You never know which level it will be, only that some maps are Behemoth country. High risk, high reward, and a whole new reason to dread the third level.
+Some levels in R.E.P.O. go badly. Behemoths makes a few of them go very badly.
 
-**HOST ONLY.** Only the host needs Behemoths. The host's settings rule the run. For other players to *see* the monsters and orbs at their giant size, they need [ScalerCore](https://thunderstore.io/c/repo/p/Vippy/ScalerCore/) installed (a free, required dependency). Players without ScalerCore still take the extra damage and still get paid the boosted cash; they just see everything at normal size.
+Deeper into a run, a level can roll as a **boss level**. Every monster on it is a Behemoth: bigger, three times the health, shrugging off half your damage, and hitting twice as hard. Put one down and it drops an orb worth two and a half times the usual cash. Everything else on the level is worth more too, and the extraction goal doesn't move, so the extra is all profit. Sneak past them like always, or go after the payout.
+
+**Host only.** Only the host installs Behemoths. The whole lobby gets the tougher monsters, the harder hits and the bigger payout, mod or no mod. To see the Behemoths at their full size, a player also needs [ScalerCore](https://thunderstore.io/c/repo/p/Vippy/ScalerCore/), which Behemoths already depends on.
 
 > **A note from Vippy**
 >
 > After way too long of a break, I'm finally back and working on these again :D Every one of my mods just got a full pass: bugs fixed, reports read, a few things I'd always meant to do. New builds and fixes land in [Vippy's Discord](https://discord.gg/kKqhck2NrP) before they hit Thunderstore, so come hang out. Thanks for sticking around.
 
-## What a boss level does
+## What a boss level is like
 
-- **It announces itself.** When a boss level begins, the game's moon-phase popup announces it as a BOSS LEVEL. Only the host sees it (the mod only runs there), so it's on you to warn the crew, or to let the first Behemoth do it. Can be turned off.
-- **Climbing odds.** Each level rolls a chance to be a boss level. The chance starts low and climbs along the game's own difficulty curve, the same one that adds monsters as you go, topping out at level 10.
-- **Some maps more than others.** The map you land on scales the roll. By default Swiftbroom Academy and the Museum lean toward Behemoths (big halls), McJannek Station leans away (tight corridors), and Headman Manor is the plain chance. Every map has its own slider, and modded maps get one shared slider.
-- **Never on level 1 or 2.** Boss levels can't roll before level 3, the same way the game holds its nastier monsters back until you have two levels behind you. Configurable.
-- **Cooldown.** After a boss level, a configurable number of levels (3 by default) must pass before another can roll, so they stay special. The cooldown is saved with the run, so quitting and loading a save does not reset it.
-- **Behemoth monsters.** Every monster on a boss level carries more health, hits harder, and shrugs off a share of incoming damage, so it takes real punishment to bring down. That part the whole lobby feels, mod or no mod. On top of that they grow, 1.4x by default, body included: what you see is what you shoot, grab, and get hit by, and the swing reaches as far as it looks. Height holds at vanilla so they still fit doorways, and pathing keeps its vanilla width so they always find the door. Push SizeMultiplier higher for more bulk, or hold the body back with the caps where a map's doors need it. (The size is drawn by ScalerCore, so only players running the mods see it; see below.)
-- **Hits that hurt, but stay fair.** Behemoth hits do double damage by default, for every player in the lobby. A fairness cap keeps any hit you could survive at full health survivable at full health: a boosted hit tops out at 75% of your max health unless the normal hit was already worse than that. You leave the encounter hurting, not dead from one touch you didn't see coming.
-- **Tremors.** A Behemoth on the move shakes your camera when it's close, so you feel one coming through the walls before you see it. Host only: nobody else runs the mod, and camera shake doesn't travel.
-- **Boss orbs.** The orb a Behemoth drops is worth 2.5x the cash of a normal one and tough enough to take a beating without losing its value, both of which everyone in the lobby gets. For players running the mods it is also twice the size (heavy to match, a real haul) and amber-glowing. It never shrinks back down.
-- **Richer loot.** Every other valuable in a boss level is worth more too (1.5x by default). This is added after the level's value is set, so it's pure profit: the map still spawns its normal number of valuables and the extraction goal stays the same.
+- **You find out when you land.** Once the level loads, the moon-phase screen comes up reading BOSS LEVEL, with this level's numbers. Only the host sees it, so warn your crew, or let the first Behemoth do it.
+- **The deeper you go, the likelier it gets.** Levels 1 and 2 are always safe. From level 3 each level rolls, and the odds climb with the game's own difficulty curve until they reach 60% at level 10. The map then nudges that up or down.
+- **Some maps are worse than others.** Swiftbroom Academy and the Museum of Human Art roll boss levels more often. McJannek Station, with its tight corridors, rolls them less. Headman Manor sits in the middle.
+- **They stay special.** After a boss level, the next three levels are normal. The cooldown is saved with your run.
+- **The Behemoths.** Every monster grows 1.4x and gets three times the health and half damage from everything you throw at it. Its body grows wider with the look, so what you see is what you shoot and grab, and its swing reaches as far as it looks. It stays door height, so it can still follow you through the building.
+- **Hits hurt, within reason.** Behemoth hits do double damage. One hit never takes more than 75% of your max health unless the normal hit already would, so a hit you'd survive at full health, you still survive.
+- **You feel them coming.** A Behemoth on the move shakes the host's camera when it gets close.
+- **The payout.** A Behemoth's orb is worth 2.5x, twice the size, heavier, and takes about five times the knocks before it loses value. Every other valuable on the level is worth 1.5x. The level still spawns its usual loot and keeps its usual goal.
 
 ## Who sees what
 
-Only the host installs this, so it is worth being straight about what reaches everyone else. The danger and the payout are the whole lobby's: bosses take far more hits to kill, hit harder (the extra damage rides the game's own damage path to every player), shrug off damage, and every orb and valuable is worth more (the cash values sync like any other loot). Nobody needs the mod for any of that.
+| | Who gets it |
+| --- | --- |
+| Tougher monsters (health, damage resistance) | Everyone |
+| Harder hits, with the fairness cap | Everyone |
+| Richer orbs and loot, tougher orbs | Everyone |
+| Monster and orb size | Players with ScalerCore |
+| BOSS LEVEL screen, amber orb glow, camera tremors | The host |
 
-What needs the mod to be seen is the spectacle. The size of the monsters and their orbs is drawn by ScalerCore, which only paints scale on machines that also run it, so a guest with nothing installed sees a vanilla-sized monster that just happens to be a tank. The amber orb glow and the camera tremors are host-only. If you want the crew to see them tower and glow, everyone runs the mod (it pulls ScalerCore with it); if you just want the fight to be harder and pay better, the host alone is enough.
+A player with nothing installed sees a normal-sized monster that just won't go down.
 
-## Configuration
+## Settings
 
-Everything is exposed in the config file (and in-game via [REPOConfig](https://thunderstore.io/c/repo/p/nickklmao/REPOConfig/) if you have it, rendered as sliders). The defaults are what I play on, so you can install it and never open the file.
+Everything works out of the box. The four you're most likely to touch:
 
-If you do open it, four questions cover most of what people want to change:
+- **How often:** BaseChance, MaxChance and CooldownLevels. For a boss on every level, set 100, 100, 0 and EarliestLevel to 1.
+- **How big:** SizeMultiplier.
+- **How tough:** HealthMultiplier, DamageMultiplier and DamageResistance. HitCap keeps a big multiplier from one-shotting anyone.
+- **How rich:** OrbValueMultiplier and ValuableMultiplier.
 
-- **How often?** BaseChance, MaxChance and CooldownLevels. Want every level to be a boss level? 100, 100, 0.
-- **How big?** SizeMultiplier. The body caps under it keep a huge one from wedging in a doorway.
-- **How tough?** HealthMultiplier and DamageMultiplier. HitCap is the fairness rail so a 5x boss can't one-shot you.
-- **How rich?** Boss Orbs / ValueMultiplier for the orb, Boss Round Loot / ValuableMultiplier for everything else on the level.
+Every slider also shows up in-game with [REPOConfig](https://thunderstore.io/c/repo/p/nickklmao/REPOConfig/).
 
-The whole list:
+**General**
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Enabled | true | Master switch for boss levels. |
-| AnnounceBossLevel | true | Announce boss levels through the game's moon-phase popup, reading BOSS LEVEL, with the size, health, damage, orb and loot numbers you set. On a level that is also a moon change, the boss screen shows instead of the moon one (the moon's modifiers still apply). |
-| Boss Levels / BaseChance | 10% | Boss-level chance at the start of a run. |
-| Boss Levels / MaxChance | 60% | Boss-level chance from level 10 on. The climb between the two follows the game's difficulty curve. Never sits below BaseChance, so BaseChance 100 = guaranteed. |
-| Boss Levels / CooldownLevels | 3 | Levels between boss levels. 0 allows back-to-back. Saved with the run. |
-| Boss Levels / EarliestLevel | 3 | First level number that can be a boss level. |
-| Map Odds / Manor | 1.0 | Multiplier on the chance at Headman Manor. |
-| Map Odds / Arctic | 0.75 | Multiplier on the chance at McJannek Station. |
-| Map Odds / Wizard | 1.25 | Multiplier on the chance at Swiftbroom Academy. |
-| Map Odds / Museum | 1.25 | Multiplier on the chance at the Museum of Human Art. |
-| Map Odds / OtherMaps | 1.0 | Multiplier on the chance on any other map, modded ones included. |
-| Boss Monsters / SizeMultiplier | 1.4 | How large Behemoths are, look and body. Height is held by HeightCap. |
-| Boss Monsters / HealthMultiplier | 3.0 | How much more health they have. |
-| Boss Monsters / DamageMultiplier | 2.0 | How much harder they hit. |
-| Boss Monsters / HitCap | 75% | A boosted hit never takes more than this share of a player's max health, unless the normal hit already did. 100 turns the cap off. |
-| Boss Monsters / DamageResistance | 0.5 | Fraction of incoming damage shrugged off, on top of the extra health. 0.5 = takes half. |
-| Boss Monsters / ColliderCap | 0 | Holds the whole body (hitbox, grab body, reach) at this multiple of vanilla while the look keeps growing. 0 lets the body follow SizeMultiplier. |
-| Boss Monsters / HeightCap | 1.0 | How tall the body may get. 1 keeps it door height. 0 lets it grow as tall as it looks, which leaves a big one stuck on its side in the first doorway. |
-| Boss Monsters / WidthCap | 0 | How wide the body may get. 0 follows the look. Set a number, say 1.5, when a map's doorways are giving a wide boss trouble. |
-| Boss Monsters / Tremors | true | Behemoths on the move shake the host's camera when they're close. |
-| Boss Orbs / ValueMultiplier | 2.5 | Cash value of a boss orb. |
-| Boss Orbs / SizeMultiplier | 2.0 | How large a boss orb looks. |
-| Boss Orbs / WeightMultiplier | 2.5 | How heavy a boss orb is, set apart from its size. |
-| Boss Orbs / Durability | 5.0 | How much abuse a boss orb takes before it chips. 5 = roughly five times tougher than a normal valuable. |
-| Boss Orbs / Glow | true | Amber glow on boss orbs so the big prizes stand out. Host only. |
-| Boss Round Loot / ValuableMultiplier | 1.5 | Value of every other valuable in a boss level (pure profit, see above). |
-| LogLevel | Off | Off logs one line per level with the boss roll. Debug adds per-monster, per-hit, and per-orb lines. Verbose is a full trace. |
+| Enabled | true | Turns boss levels on or off. |
+| AnnounceBossLevel | true | BOSS LEVEL on the moon-phase screen when the level loads, host only. On a level that is also a moon change it replaces the moon screen, and the moon's modifiers still apply. |
+| LogLevel | Off | Off logs a few lines per level, like the boss roll. Debug adds every Behemoth, hit and orb. |
 
-Want pure chaos? Crank the size, drop the cooldown to 0, set EarliestLevel to 1, and raise MaxChance. For a rare scary event, lower BaseChance and MaxChance and lengthen the cooldown. Zeroing a map's slider keeps Behemoths off that map entirely.
+**Boss Levels**
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| BaseChance | 10% | Chance at the start of a run. |
+| MaxChance | 60% | Chance from level 10 on. BaseChance wins if it is higher. |
+| CooldownLevels | 3 | Normal levels between boss levels. 0 allows back to back. |
+| EarliestLevel | 3 | First level that can be a boss level. |
+
+**Boss Monsters**
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| SizeMultiplier | 1.4 | How much bigger a Behemoth is. |
+| HealthMultiplier | 3.0 | Health compared to a normal monster. |
+| DamageMultiplier | 2.0 | How much harder it hits. |
+| DamageResistance | 0.5 | Share of damage it ignores. 0.5 takes half. |
+| HitCap | 75% | Most one hit can take of a player's max health, unless the normal hit already took more. 100 turns it off. |
+| Tremors | true | Camera shake when a Behemoth moves close to the host. |
+
+**Boss Loot**
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| OrbValueMultiplier | 2.5 | Cash value of a Behemoth's orb. |
+| ValuableMultiplier | 1.5 | Cash value of every other valuable on the level. |
+| OrbGlow | true | Amber glow on Behemoth orbs, host only. |
+
+**Map Odds**
+
+Multipliers on the chance for each map. 0 keeps boss levels off that map.
+
+| Setting | Default | Map |
+| --- | --- | --- |
+| Manor | 1.0 | Headman Manor |
+| Arctic | 0.75 | McJannek Station |
+| Wizard | 1.25 | Swiftbroom Academy |
+| Museum | 1.25 | Museum of Human Art |
+| OtherMaps | 1.0 | Every other map, modded ones included |
+
+**Tuning**
+
+You shouldn't need these. They're here for when a map's doorways and a big Behemoth don't get along.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| ColliderCap | 0 | Holds the whole body (hitbox, grab body, reach) at this size while the look keeps growing. 0 follows SizeMultiplier. |
+| HeightCap | 1.0 | How tall the body may get. 1 keeps door height. 0 lets it grow as tall as it looks, and it gets stuck in doorways. |
+| WidthCap | 0 | How wide the body may get. 0 follows the look. Try 1.5 if wide Behemoths snag on doors. |
+| OrbSizeMultiplier | 2.0 | How big a Behemoth orb is. |
+| OrbWeightMultiplier | 2.5 | How heavy it is, set apart from its size. |
+| OrbDurability | 5.0 | How many knocks it takes before losing value. 1 is normal. |
 
 ### Tuning with the game running
 
-Every boss value applies to the Behemoths already in the level. Move a slider in REPOConfig, or edit the cfg file and save it, and within about a second the live bosses take the new size, body caps, health, and resistance. Damage and reach read the config on every hit anyway. The console logs a `[Tune]` line each time so you can see it land. Handy for dialing in a collider size on a boss that is standing right in front of you.
+Move a slider in REPOConfig, or edit the cfg file and save it, and the Behemoths already in the level pick up the new size, body caps, health and resistance within about a second. Damage and reach read the config on every hit. The console logs a `[Tune]` line each time. Other players with ScalerCore see a new size straight away, and a change to the body caps once that Behemoth respawns.
 
 ## Compatibility
 
-- Built on ScalerCore, so it shares its scaling, physics, audio, and multiplayer sync.
-- Cash and damage changes ride vanilla networking, so they apply to every player regardless of which mods they run. For players other than the host, the host sends the extra damage the moment it sees a Behemoth's hit land. That arrives as a second hit right behind the normal one, so it flashes twice, and under heavy lag a hit the host saw and you dodged can still sting.
-- The Tick keeps its normal health. For the Tick health is hunger, and a bigger pool would either stop it biting or make it look full forever to everyone but the host. It still grows, hits harder, and shrugs off damage.
-- Damage a monster deals without being credited for it (a throw that tumbles you into a wall, a pit) is not boosted.
-- The boss cooldown is stored in the run's own stats, so it survives quitting to the menu and loading the save, and a new run starts clean.
+- Size comes from ScalerCore, so Behemoths shares its physics, audio and multiplayer sync.
+- For players other than the host, the host sends the extra damage the moment it sees a Behemoth's hit land. It arrives as a second hit right behind the normal one, so it flashes twice, and on a laggy connection a hit you dodged on your screen can still sting.
+- The Tick keeps its normal health. Its health is its hunger, and a bigger pool would stop it biting. It still grows, hits harder and shrugs off damage.
+- Damage a monster deals without being credited for it, like a throw into a wall or a fall into a pit, isn't boosted.
 
 ## Installation
 
-Install with Gale or r2modman and ScalerCore comes along as a dependency. By hand: drop `Behemoths.dll` into `BepInEx/plugins/` next to ScalerCore. Only the host needs it.
+Install with Gale or r2modman and ScalerCore comes along. By hand, drop `Behemoths.dll` into `BepInEx/plugins/` next to ScalerCore. Only the host needs it.
 
 ## Come hang out
 

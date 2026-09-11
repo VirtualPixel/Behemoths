@@ -2,7 +2,7 @@
   "name": "Behemoths",
   "version_number": "1.0.0",
   "website_url": "https://github.com/VirtualPixel/Behemoths",
-  "description": "HOST ONLY. Boss levels that roll by depth and map: monsters with far more health, harder hits, and fatter orbs and loot the whole lobby feels. Size, glow and tremors show for anyone running the mod. Never before level 3, tune it all live.",
+  "description": "Host-only boss levels for R.E.P.O. Deeper in a run a level can roll where every monster is a Behemoth: bigger, far tougher, hitting twice as hard, dropping orbs worth 2.5x. The whole lobby feels it, mod or not.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
     "Vippy-ScalerCore-1.0.6"

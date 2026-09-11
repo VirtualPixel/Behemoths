@@ -19,6 +19,7 @@ namespace Behemoths.Services
         private DateTime _seenWrite;
         private float _nextPoll;
         private float _applyAt = -1f;
+        private float _ownWritesUntil = -1f;
 
         public void Setup(ConfigFile config)
         {
@@ -31,6 +32,8 @@ namespace Behemoths.Services
         {
             // Several entries change in one reload; wait for the last one before applying.
             _applyAt = Time.unscaledTime + SettleSeconds;
+            // A change saves the file straight away. That write is already applied.
+            _ownWritesUntil = Time.unscaledTime + PollSeconds + SettleSeconds;
         }
 
         private void Update()
@@ -41,11 +44,25 @@ namespace Behemoths.Services
                 DateTime now = WriteTime();
                 if (now != _seenWrite)
                 {
-                    _seenWrite = now;
-                    _config.Reload();
-                    // A reload saves the file back, so take that write as already seen.
-                    _seenWrite = WriteTime();
-                    Plugin.LogAlways("[Tune] config file changed, reloaded");
+                    if (Time.unscaledTime < _ownWritesUntil)
+                    {
+                        _seenWrite = now;
+                    }
+                    else
+                    {
+                        try
+                        {
+                            _config.Reload();
+                        }
+                        catch (IOException)
+                        {
+                            // Another program still has the file open. The next poll tries again.
+                            return;
+                        }
+                        // The reload saves the file back, so that write counts as seen too.
+                        _seenWrite = WriteTime();
+                        Plugin.LogAlways("[Tune] config file changed, reloaded");
+                    }
                 }
             }
 

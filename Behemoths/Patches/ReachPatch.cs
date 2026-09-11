@@ -3,17 +3,17 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using Behemoths.Configuration;
 using Behemoths.Services;
 using HarmonyLib;
 using UnityEngine;
 
 namespace Behemoths.Patches
 {
-    // Every melee monster decides "close enough to swing" with a metre count written into its
-    // state code, measured from its own centre. A body two and a half times wider never lets a
-    // player get that close, so a boss would stand there swinging at air. Each of those numbers
-    // gets multiplied by the boss's size right where the game reads it.
+    // These monsters decide how close to a player they need to be with metre counts written into
+    // their state code, measured from their own centre. A wider Behemoth keeps players further out
+    // than those numbers expect: a swinger stops short and hits air, and the coin thrower never
+    // settles between backing off and closing in. Each count is multiplied by the body's width
+    // right where the game reads it.
     [HarmonyPatch]
     internal static class ReachPatch
     {
@@ -25,7 +25,7 @@ namespace Behemoths.Patches
             ("EnemyFloater", "StateNotice", new[] { 2.5f }),
             ("EnemySlowWalker", "StateLookUnder", new[] { 3f }),
             ("EnemyUpscream", "StateGoToPlayer", new[] { 1.5f }),
-            ("EnemyValuableThrower", "StateTargetPlayer", new[] { 3f }),
+            ("EnemyValuableThrower", "StateTargetPlayer", new[] { 3f, 5f }),
         };
 
         private static readonly Dictionary<MonoBehaviour, Enemy?> owners = new();
@@ -77,11 +77,7 @@ namespace Behemoths.Patches
             if (enemy == null || !BossRoundService.IsBoss(enemy))
                 return metres;
             // Reach is horizontal, so it follows the width the body actually has.
-            float factor = PluginConfig.BossSizeMultiplier.Value;
-            float cap = PluginConfig.BossWidthCap.Value > 0f ? PluginConfig.BossWidthCap.Value : PluginConfig.BossColliderCap.Value;
-            if (cap > 0f)
-                factor = Mathf.Min(factor, cap);
-            return metres * Mathf.Max(1f, factor);
+            return metres * BossRoundService.BodyWidth();
         }
 
         internal static void Forget() => owners.Clear();

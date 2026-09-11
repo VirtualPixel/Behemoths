@@ -11,7 +11,7 @@ namespace Behemoths.Patches
     /// Hurt, and in singleplayer HurtOther calls Hurt directly.
     /// </summary>
     [HarmonyPatch(typeof(PlayerHealth), nameof(PlayerHealth.HurtOther))]
-    internal static class PlayerHurtPatch
+    internal static class PlayerHealthHurtOtherPatch
     {
         [HarmonyPrefix]
         public static void Prefix(PlayerHealth __instance, ref int damage, int enemyIndex)

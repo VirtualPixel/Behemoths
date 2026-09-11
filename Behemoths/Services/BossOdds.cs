@@ -15,12 +15,15 @@ namespace Behemoths.Services
         /// <summary>Chance in percent that the current level is a boss level.</summary>
         public static float ChanceFor(Level level)
         {
-            // BaseChance is a floor: it never gets capped below itself, so 100 guarantees
-            // a boss every eligible level even if MaxChance is lower.
+            float weight = MapWeight(level);
+            if (weight <= 0f) return 0f;
+            // BaseChance is a floor, never capped below itself. A chance that has climbed to
+            // 100 stays 100 on every map, so 100 means every eligible level.
             float floor = PluginConfig.BaseChance.Value;
             float ceiling = Mathf.Max(floor, PluginConfig.MaxChance.Value);
             float climb = Mathf.Lerp(floor, ceiling, SemiFunc.RunGetDifficultyMultiplier1());
-            return Mathf.Clamp(climb * MapWeight(level), 0f, 100f);
+            if (climb >= 100f) return 100f;
+            return Mathf.Clamp(climb * weight, 0f, 100f);
         }
 
         /// <summary>The map's multiplier on the chance. Modded maps fall under OtherMaps.</summary>

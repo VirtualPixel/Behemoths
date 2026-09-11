@@ -41,20 +41,24 @@ namespace Behemoths.Services
         public static bool LootBoosted { get; private set; }
 
         /// <summary>
-        /// Roll the current level. Called once per gameplay level from the
-        /// EnemyDirector.Awake patch. Resets all per-level state first.
+        /// Forget the last level. Runs on every machine at each level start, so a boss level
+        /// never leaks into the next scene, even one that never rolls, like the arena.
         /// </summary>
-        public static void DecideForLevel()
+        public static void ResetLevel()
         {
             Patches.ReachPatch.Forget();
-            // Clear first, so a boss level never leaks its state into the next scene
-            // (e.g. the arena) even when that scene never gets to roll.
             IsBossLevel = false;
             _bosses.Clear();
             _healthBoosted.Clear();
             _baseHealth.Clear();
             LootBoosted = false;
+        }
 
+        /// <summary>
+        /// Roll the current level. Called once per level on the host, after ResetLevel.
+        /// </summary>
+        public static void DecideForLevel()
+        {
             if (!SemiFunc.RunIsLevel()) return;
 
             if (!PluginConfig.Enabled.Value)
@@ -92,7 +96,6 @@ namespace Behemoths.Services
                 // scene load. Only the host decides, so nothing needs to reach clients.
                 StatsManager.instance.runStats[LastBossStat] = levelNumber;
                 Plugin.LogAlways($"[Decide] level {levelNumber} ({map}) is a BOSS LEVEL (rolled {roll:F1} < {chance:F1})");
-                BossAnnouncer.Instance?.Trigger();
             }
             else
             {
@@ -153,14 +156,17 @@ namespace Behemoths.Services
                 EnemyParent parent = pair.Key;
                 if (parent == null) continue;
                 Enemy? enemy = parent.Enemy;
-                if (enemy == null || !enemy.gameObject.activeInHierarchy) continue;
+                if (enemy == null) continue;
 
-                RetuneScale(enemy);
+                // A despawned boss gets its size and resistance back from Promote when it
+                // respawns, but not its health, so the pool is retuned either way.
                 RetuneHealth(enemy, pair.Value);
+                if (!enemy.gameObject.activeInHierarchy) continue;
+                RetuneScale(enemy);
                 ApplyResistance(enemy);
                 touched++;
             }
-            Plugin.LogAlways($"[Tune] size {PluginConfig.BossSizeMultiplier.Value:0.##} collider {PluginConfig.BossColliderCap.Value:0.##} height {PluginConfig.BossHeightCap.Value:0.##} health x{PluginConfig.BossHealthMultiplier.Value:0.##} resist {PluginConfig.BossDamageResistance.Value:0.##} damage x{PluginConfig.BossDamageMultiplier.Value:0.##}: {touched} live boss(es) updated");
+            Plugin.LogAlways($"[Tune] size {PluginConfig.BossSizeMultiplier.Value:0.##} collider {PluginConfig.BossColliderCap.Value:0.##} height {PluginConfig.BossHeightCap.Value:0.##} width {PluginConfig.BossWidthCap.Value:0.##} health x{PluginConfig.BossHealthMultiplier.Value:0.##} resist {PluginConfig.BossDamageResistance.Value:0.##} damage x{PluginConfig.BossDamageMultiplier.Value:0.##}: {touched} live boss(es) updated");
         }
 
         private static void RetuneScale(Enemy enemy)
@@ -193,10 +199,10 @@ namespace Behemoths.Services
         private static void RetuneHealth(Enemy enemy, int baseHealth)
         {
             if (!enemy.HasHealth || enemy.Health == null || baseHealth <= 0) return;
-            if (enemy.GetComponentInChildren<EnemyTick>(true) != null) return;
+            if (KeepsNormalHealth(enemy) || enemy.Health.dead) return;
 
             EnemyHealth health = enemy.Health;
-            int newMax = Mathf.Max(1, Mathf.RoundToInt(baseHealth * Mathf.Max(1f, PluginConfig.BossHealthMultiplier.Value)));
+            int newMax = BossMaxHealth(baseHealth);
             if (newMax == health.health) return;
 
             // Keep the same fraction of the pool, so a wounded boss stays wounded.
@@ -303,9 +309,10 @@ namespace Behemoths.Services
             }
         }
 
-        public static bool IsEnemyOrb(ValuableObject valuable) =>
-            valuable.GetComponentInParent<EnemyValuable>() != null
-            || valuable.GetComponentInChildren<EnemyValuable>() != null;
+        public static bool IsEnemyOrb(ValuableObject valuable) => OrbOf(valuable) != null;
+
+        private static EnemyValuable? OrbOf(ValuableObject valuable) =>
+            valuable.GetComponentInParent<EnemyValuable>() ?? valuable.GetComponentInChildren<EnemyValuable>();
 
         // Amber so the big prizes read at a glance.
         private static readonly Color OrbColor = new(1f, 0.55f, 0.05f);
@@ -314,8 +321,7 @@ namespace Behemoths.Services
         public static void TintOrb(ValuableObject valuable)
         {
             if (!PluginConfig.OrbGlow.Value) return;
-            var ev = valuable.GetComponentInParent<EnemyValuable>()
-                  ?? valuable.GetComponentInChildren<EnemyValuable>();
+            EnemyValuable? ev = OrbOf(valuable);
             if (ev == null) return;
 
             // Set both the default and indestructible colors so the startup lerp lands
@@ -362,7 +368,7 @@ namespace Behemoths.Services
         {
             if (!enemy.HasHealth || enemy.Health == null) return;
 
-            float resist = Mathf.Clamp(PluginConfig.BossDamageResistance.Value, 0f, 0.95f);
+            float resist = Mathf.Clamp(PluginConfig.BossDamageResistance.Value, 0f, 0.9f);
             // Long timer because the game zeroes resistance once it lapses; re-applied
             // every spawn, so a respawned boss stays tough. Zero with no timer clears it.
             enemy.Health.OverrideDamageResistance(resist, resist > 0f ? 1e9f : 0f);
@@ -372,21 +378,37 @@ namespace Behemoths.Services
         {
             if (!enemy.HasHealth || enemy.Health == null) return;
 
-            float mult = PluginConfig.BossHealthMultiplier.Value;
-            if (mult <= 1f) return;
+            if (PluginConfig.BossHealthMultiplier.Value <= 1f || KeepsNormalHealth(enemy)) return;
 
-            // The Tick keeps its normal pool. Its health is its hunger: it only bites while
-            // below the full mark its animator holds, and that mark is not networked, so a
-            // bigger pool would leave it either never biting or looking full forever to
-            // everyone else. Size, resistance, and damage still apply to it.
-            if (enemy.GetComponentInChildren<EnemyTick>(true) != null) return;
-
-            int newMax = Mathf.Max(1, Mathf.RoundToInt(enemy.Health.health * mult));
+            int newMax = BossMaxHealth(enemy.Health.health);
             enemy.Health.health = newMax;
             // OnSpawn ran just before this (sets healthCurrent = health), so lift the
             // live pool to match the new maximum.
             enemy.Health.healthCurrent = newMax;
             Plugin.LogVerbose($"[Promote] health -> {newMax}");
+        }
+
+        private static int BossMaxHealth(int baseHealth) =>
+            Mathf.Max(1, Mathf.RoundToInt(baseHealth * Mathf.Max(1f, PluginConfig.BossHealthMultiplier.Value)));
+
+        // The Tick keeps its normal pool. Its health is its hunger: it only bites while below
+        // the full mark its animator holds, and that mark is not networked, so a bigger pool
+        // would leave it either never biting or looking full forever to everyone else. Size,
+        // resistance, and damage still apply to it.
+        private static bool KeepsNormalHealth(Enemy enemy) => enemy.GetComponentInChildren<EnemyTick>(true) != null;
+
+        /// <summary>
+        /// How wide a boss's body is compared to vanilla, worked out the way ScalerCore clamps
+        /// it: WidthCap when it is below the size, else ColliderCap when that is, else the size.
+        /// </summary>
+        public static float BodyWidth()
+        {
+            float size = PluginConfig.BossSizeMultiplier.Value;
+            float width = PluginConfig.BossWidthCap.Value;
+            float collider = PluginConfig.BossColliderCap.Value;
+            if (width > 0f && size > width) return Mathf.Max(1f, width);
+            if (collider > 0f && size > collider) return Mathf.Max(1f, collider);
+            return Mathf.Max(1f, size);
         }
 
         private static void ApplyTremor(EnemyParent parent, Enemy enemy)
