@@ -61,7 +61,7 @@ namespace Behemoths.Configuration
                 "Turns boss levels on or off.");
 
             AnnounceBossLevel = config.Bind("General", "AnnounceBossLevel", true,
-                "Shows BOSS LEVEL on the game's moon-phase screen once the level loads, with this level's numbers. Only the host sees it. On a level that is also a moon change it replaces the moon screen, and the moon's modifiers still apply.");
+                "Shows BOSS LEVEL on the game's moon-phase screen once the level loads, with this level's numbers. Everyone running the mod sees it, reading the host's numbers. On a level that is also a moon change it replaces the moon screen, and the moon's modifiers still apply.");
 
             LoggingLevel = config.Bind("General", "LogLevel", VerbosityLevel.Off,
                 "Off logs a few lines per level: the boss roll, the loot boost and the popup. Debug adds every Behemoth, hit and orb. Verbose logs everything.");
@@ -112,7 +112,7 @@ namespace Behemoths.Configuration
                     new AcceptableValueRange<float>(10f, 100f)));
 
             BossTremors = config.Bind("Boss Monsters", "Tremors", true,
-                "Shakes the host's camera when a Behemoth moves nearby.");
+                "Shakes your camera when a Behemoth moves nearby. Your own setting, not the host's.");
 
             OrbValueMultiplier = config.Bind("Boss Loot", "OrbValueMultiplier", 2.5f,
                 new ConfigDescription(
@@ -125,7 +125,7 @@ namespace Behemoths.Configuration
                     new AcceptableValueRange<float>(1f, 5f)));
 
             OrbGlow = config.Bind("Boss Loot", "OrbGlow", true,
-                "Amber glow on Behemoth orbs. Only the host sees it.");
+                "Amber glow on Behemoth orbs. Your own setting, not the host's.");
 
             MapManor = config.Bind("Map Odds", "Manor", 1f,
                 new ConfigDescription(

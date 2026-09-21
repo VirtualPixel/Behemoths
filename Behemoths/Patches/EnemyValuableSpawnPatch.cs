@@ -20,7 +20,7 @@ namespace Behemoths.Patches
         [HarmonyPostfix]
         public static void Postfix(EnemyValuable __instance)
         {
-            if (!BossRoundService.IsBossLevel) return;
+            if (!SemiFunc.RunIsLevel() || !BossRoundService.IsBossLevel) return;
 
             BossRoundService.TintOrb(__instance);
 

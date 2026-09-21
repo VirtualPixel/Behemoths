@@ -37,8 +37,11 @@ namespace Behemoths.Services
         private static PhotonView? View =>
             PunManager.instance != null ? PunManager.instance.photonView : null;
 
+        // Only the host sends, and only the host may clear the room's standing copy, so the
+        // check belongs here rather than at each call.
         private static bool Reachable =>
-            SemiFunc.IsMultiplayer() && PhotonNetwork.InRoom && View != null && View.ViewID != 0;
+            SemiFunc.IsMultiplayer() && PhotonNetwork.InRoom && PhotonNetwork.IsMasterClient
+            && View != null && View.ViewID != 0;
 
         /// <summary>
         /// Host: drop the monsters the last level named. Called once, as the new level is
@@ -68,7 +71,8 @@ namespace Behemoths.Services
         /// <summary>
         /// Host: name a monster the room should treat as a Behemoth. Stamped with the level it
         /// belongs to, because the room hands a joiner its standing messages in its own order
-        /// and a monster must not be credited to the wrong level.
+        /// and a monster must not be credited to the wrong level. Who sent it counts as part of
+        /// that stamp, and comes off the message itself.
         /// </summary>
         public static void SendBoss(int levelSerial, EnemyParent parent)
         {
@@ -80,14 +84,16 @@ namespace Behemoths.Services
         private void BehemothsLevelRPC(int levelSerial, bool isBossLevel, float[] numbers, PhotonMessageInfo _info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(_info)) return;
-            BossRoundService.ClientLevel(levelSerial, isBossLevel, BossTuning.Unpack(numbers));
+            BossRoundService.ClientLevel(HostOf(_info), levelSerial, isBossLevel, BossTuning.Unpack(numbers));
         }
 
         [PunRPC]
         private void BehemothsBossRPC(int levelSerial, int enemyParentViewID, PhotonMessageInfo _info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(_info)) return;
-            BossRoundService.ClientBoss(levelSerial, enemyParentViewID);
+            BossRoundService.ClientBoss(HostOf(_info), levelSerial, enemyParentViewID);
         }
+
+        private static int HostOf(PhotonMessageInfo info) => info.Sender != null ? info.Sender.ActorNumber : 0;
     }
 }

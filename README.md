@@ -49,7 +49,7 @@ Every slider also shows up in-game with [REPOConfig](https://thunderstore.io/c/r
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Enabled | true | Turns boss levels on or off. |
-| AnnounceBossLevel | true | BOSS LEVEL on the moon-phase screen when the level loads, host only. On a level that is also a moon change it replaces the moon screen, and the moon's modifiers still apply. |
+| AnnounceBossLevel | true | BOSS LEVEL on the moon-phase screen when the level loads, for everyone running the mod. On a level that is also a moon change it replaces the moon screen, and the moon's modifiers still apply. |
 | LogLevel | Off | Off logs a few lines per level, like the boss roll. Debug adds every Behemoth, hit and orb. |
 
 **Boss Levels**
@@ -70,7 +70,7 @@ Every slider also shows up in-game with [REPOConfig](https://thunderstore.io/c/r
 | DamageMultiplier | 2.0 | How much harder it hits. |
 | DamageResistance | 0.5 | Share of damage it ignores. 0.5 takes half. |
 | HitCap | 75% | Most one hit can take of a player's max health, unless the normal hit already took more. 100 turns it off. |
-| Tremors | true | Camera shake when a Behemoth moves close to the host. |
+| Tremors | true | Camera shake when a Behemoth moves close. Your own setting, not the host's. |
 
 **Boss Loot**
 
@@ -78,7 +78,7 @@ Every slider also shows up in-game with [REPOConfig](https://thunderstore.io/c/r
 | --- | --- | --- |
 | OrbValueMultiplier | 2.5 | Cash value of a Behemoth's orb. |
 | ValuableMultiplier | 1.5 | Cash value of every other valuable on the level. |
-| OrbGlow | true | Amber glow on Behemoth orbs, host only. |
+| OrbGlow | true | Amber glow on Behemoth orbs. Your own setting, not the host's. |
 
 **Map Odds**
 

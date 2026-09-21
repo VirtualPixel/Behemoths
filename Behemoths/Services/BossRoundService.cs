@@ -17,8 +17,7 @@ namespace Behemoths.Services
     /// their own, and so does one who joins halfway through. The cash and damage changes ride
     /// vanilla RPCs and reach every player, modded or not. Size is the one piece Behemoths
     /// does not carry: ScalerCore owns the enemy body and only the host may drive it, so the
-    /// size travels over ScalerCore's own sync. Both ends now say in the log whether it
-    /// arrived.
+    /// size travels over ScalerCore's own sync. Both ends say in the log whether it arrived.
     /// </summary>
     internal static class BossRoundService
     {
@@ -46,12 +45,16 @@ namespace Behemoths.Services
         // what a late joiner gets. Stamping each one means the two messages can arrive in any
         // order, which they do: a retune re-sends the level and the room hands a joiner the
         // standing copy last.
-        private static readonly Dictionary<int, int> _bossViews = new();
+        private static readonly Dictionary<int, long> _bossViews = new();
         // Counts the levels this host has rolled. It rides along with the verdict so everyone
         // else can tell a new level from the same level with retuned numbers, without leaning
         // on a run stat that may not have reached them yet.
         private static int _levelSerial;
-        private static int _seenLevelSerial;
+        // The level everyone else is showing: who rolled it in the high half, their counter in
+        // the low half. Two hosts in one session (a migration, or the next lobby) both start
+        // counting at one, so the counter alone would let one host's level pass for another's.
+        private static long _seenLevel;
+        private static int VerdictHost => (int)(_seenLevel >> 32);
         // Health is boosted once per monster; scaling is re-applied on every spawn
         // because ScalerCore restores enemy scale when a monster despawns.
         private static readonly HashSet<EnemyParent> _healthBoosted = new();
@@ -81,11 +84,38 @@ namespace Behemoths.Services
             // that landed while it was still loading the scene, which is the common case: the
             // host rolls a level before anyone else has finished opening it. It clears them
             // when the host's next level arrives instead.
-            if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
+            if (!SemiFunc.IsMasterClientOrSingleplayer())
+            {
+                // The exception is a verdict from a host who is no longer the host, or a room
+                // we have left. Nobody is going to correct that one, and left standing it puts
+                // BOSS LEVEL on every level for the rest of the session.
+                if (_seenLevel != 0 && !VerdictHostStillHosts()) ForgetLevel();
+                return;
+            }
+
+            ForgetLevel();
+        }
+
+        private static void ForgetLevel()
+        {
             _bossViews.Clear();
+            _seenLevel = 0;
             IsBossLevel = false;
             Tuning = BossTuning.Vanilla;
         }
+
+        private static bool VerdictHostStillHosts()
+        {
+            if (!PhotonNetwork.InRoom) return false;
+            var master = PhotonNetwork.MasterClient;
+            return master != null && master.ActorNumber == VerdictHost;
+        }
+
+        /// <summary>Who rolled a level, and their count of it, in one comparable number.</summary>
+        private static long Stamp(int hostActor, int levelSerial) => ((long)hostActor << 32) | (uint)levelSerial;
+
+        private static long ThisLevel() =>
+            Stamp(PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 0, _levelSerial);
 
         /// <summary>
         /// Roll the current level and tell the room. Called once per level on the host, after
@@ -150,13 +180,14 @@ namespace Behemoths.Services
         /// The host's verdict for this level, arriving on everyone else. Sent at every level
         /// start and buffered, so it also reaches a player who joins mid-level.
         /// </summary>
-        public static void ClientLevel(int levelSerial, bool isBossLevel, BossTuning tuning)
+        public static void ClientLevel(int hostActor, int levelSerial, bool isBossLevel, BossTuning tuning)
         {
             // A new level, rather than the same one with its numbers retuned, is where the
             // monsters of the last one are forgotten.
-            if (levelSerial != _seenLevelSerial)
+            long level = Stamp(hostActor, levelSerial);
+            if (level != _seenLevel)
             {
-                _seenLevelSerial = levelSerial;
+                _seenLevel = level;
                 _bosses.Clear();
                 Prune();
             }
@@ -180,10 +211,11 @@ namespace Behemoths.Services
         /// whose objects are not in its scene yet), so the id is remembered and the work is
         /// done by whichever of the two comes second.
         /// </summary>
-        public static void ClientBoss(int levelSerial, int enemyParentViewID)
+        public static void ClientBoss(int hostActor, int levelSerial, int enemyParentViewID)
         {
-            _bossViews[enemyParentViewID] = levelSerial;
-            if (levelSerial == _seenLevelSerial)
+            long level = Stamp(hostActor, levelSerial);
+            _bossViews[enemyParentViewID] = level;
+            if (level == _seenLevel)
                 ClientPromote(Resolve(enemyParentViewID));
         }
 
@@ -195,13 +227,16 @@ namespace Behemoths.Services
         public static void ClientPromote(EnemyParent? parent)
         {
             if (!IsBossLevel || parent == null || parent.photonView == null) return;
-            if (!_bossViews.TryGetValue(parent.photonView.ViewID, out int serial) || serial != _seenLevelSerial) return;
+            if (!_bossViews.TryGetValue(parent.photonView.ViewID, out long level) || level != _seenLevel) return;
 
             Enemy? enemy = parent.Enemy;
             if (enemy == null || !_bosses.Add(enemy)) return;
 
             ApplyTremor(parent, enemy);
-            Plugin.LogAlways($"[Net] {parent.enemyName} is a Behemoth here too, size {(SizeApplied(enemy) ? "applied" : "NOT applied, it looks vanilla on this screen")}");
+            // The size rides ScalerCore's own sync, which can land after this message, so the
+            // note says how far it has got rather than passing judgement on it. The host says
+            // the authoritative word when ScalerCore turns a monster down.
+            Plugin.LogInfo($"[Net] {parent.enemyName} is a Behemoth here too, size {(SizeApplied(enemy) ? "here" : "not here yet")}");
         }
 
         private static EnemyParent? Resolve(int viewID)
@@ -214,8 +249,8 @@ namespace Behemoths.Services
         private static void Prune()
         {
             var stale = new List<int>();
-            foreach (KeyValuePair<int, int> pair in _bossViews)
-                if (pair.Value != _seenLevelSerial) stale.Add(pair.Key);
+            foreach (KeyValuePair<int, long> pair in _bossViews)
+                if (pair.Value != _seenLevel) stale.Add(pair.Key);
             foreach (int viewID in stale) _bossViews.Remove(viewID);
         }
 
@@ -265,7 +300,7 @@ namespace Behemoths.Services
             // grow the buffer a late joiner has to chew through.
             if (parent.photonView != null && !_bossViews.ContainsKey(parent.photonView.ViewID))
             {
-                _bossViews[parent.photonView.ViewID] = _levelSerial;
+                _bossViews[parent.photonView.ViewID] = ThisLevel();
                 BehemothsNet.SendBoss(_levelSerial, parent);
             }
         }
