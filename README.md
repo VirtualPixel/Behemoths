@@ -4,7 +4,7 @@ Some levels in R.E.P.O. go badly. Behemoths makes a few of them go very badly.
 
 Deeper into a run, a level can roll as a **boss level**. Every monster on it is a Behemoth: bigger, three times the health, shrugging off half your damage, and hitting twice as hard. Put one down and it drops an orb worth two and a half times the usual cash. Everything else on the level is worth more too, and the extraction goal doesn't move, so the extra is all profit. Sneak past them like always, or go after the payout.
 
-**Host only.** Only the host installs Behemoths. The whole lobby gets the tougher monsters, the harder hits and the bigger payout, mod or no mod. To see the Behemoths at their full size, a player also needs [ScalerCore](https://thunderstore.io/c/repo/p/Vippy/ScalerCore/), which Behemoths already depends on.
+**The host decides.** Only the host needs Behemoths installed, and the whole lobby gets the tougher monsters, the harder hits and the bigger payout, mod or no mod. Anyone else who installs it is told what the host rolled, so they get the BOSS LEVEL screen, the amber orb glow and the tremors as well, including if they join halfway through the level. To see the Behemoths at their full size, a player also needs [ScalerCore](https://thunderstore.io/c/repo/p/Vippy/ScalerCore/), which Behemoths already depends on.
 
 > **A note from Vippy**
 >
@@ -12,13 +12,13 @@ Deeper into a run, a level can roll as a **boss level**. Every monster on it is 
 
 ## What a boss level is like
 
-- **You find out when you land.** Once the level loads, the moon-phase screen comes up reading BOSS LEVEL, with this level's numbers. Only the host sees it, so warn your crew, or let the first Behemoth do it.
+- **You find out when you land.** Once the level loads, the moon-phase screen comes up reading BOSS LEVEL, with this level's numbers. Everyone running the mod sees it, reading the host's numbers; warn the rest of your crew, or let the first Behemoth do it.
 - **The deeper you go, the likelier it gets.** Levels 1 and 2 are always safe. From level 3 each level rolls, and the odds climb with the game's own difficulty curve until they reach 60% at level 10. The map then nudges that up or down.
 - **Some maps are worse than others.** Swiftbroom Academy and the Museum of Human Art roll boss levels more often. McJannek Station, with its tight corridors, rolls them less. Headman Manor sits in the middle.
 - **They stay special.** After a boss level, the next three levels are normal. The cooldown is saved with your run.
 - **The Behemoths.** Every monster grows 1.4x and gets three times the health and half damage from everything you throw at it. Its body grows wider with the look, so what you see is what you shoot and grab, and its swing reaches as far as it looks. It stays door height, so it can still follow you through the building.
 - **Hits hurt, within reason.** Behemoth hits do double damage. One hit never takes more than 75% of your max health unless the normal hit already would, so a hit you'd survive at full health, you still survive.
-- **You feel them coming.** A Behemoth on the move shakes the host's camera when it gets close.
+- **You feel them coming.** A Behemoth on the move shakes your camera when it gets close, for every player running the mod.
 - **The payout.** A Behemoth's orb is worth 2.5x, twice the size, heavier, and takes about five times the knocks before it loses value. Every other valuable on the level is worth 1.5x. The level still spawns its usual loot and keeps its usual goal.
 
 ## Who sees what
@@ -29,7 +29,7 @@ Deeper into a run, a level can roll as a **boss level**. Every monster on it is 
 | Harder hits, with the fairness cap | Everyone |
 | Richer orbs and loot, tougher orbs | Everyone |
 | Monster and orb size | Players with ScalerCore |
-| BOSS LEVEL screen, amber orb glow, camera tremors | The host |
+| BOSS LEVEL screen, amber orb glow, camera tremors | Players with Behemoths |
 
 A player with nothing installed sees a normal-sized monster that just won't go down.
 

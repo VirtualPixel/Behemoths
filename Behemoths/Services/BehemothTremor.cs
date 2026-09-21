@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Behemoths.Services
 {
     /// <summary>
-    /// Rides on a boss's body and shakes the host's camera while the boss moves nearby, so
-    /// a Behemoth is felt through the walls before it is seen. Only the host has the mod
-    /// and camera shake is local, so only the host feels it. Lives on the enemy's own
+    /// Rides on a boss's body and shakes the camera while the boss moves nearby, so a Behemoth
+    /// is felt through the walls before it is seen. Camera shake is local, so every player
+    /// running the mod gets their own, and each can turn theirs off. Lives on the enemy's own
     /// object, so it goes away with the level.
     /// </summary>
     internal class BehemothTremor : MonoBehaviour
@@ -41,8 +41,9 @@ namespace Behemoths.Services
             var director = GameDirector.instance;
             if (director == null || director.CameraShake == null) return;
 
-            // Bigger boss, heavier footfall.
-            float strength = 1.2f * PluginConfig.BossSizeMultiplier.Value;
+            // Bigger boss, heavier footfall. Size comes from the level's tuning rather than
+            // the local config, so the shake matches the monster the host actually made.
+            float strength = 1.2f * BossRoundService.Tuning.Size;
             director.CameraShake.ShakeDistance(strength, NearDistance, FarDistance, _rb.position, Duration);
         }
     }

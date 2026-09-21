@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Behemoths.Configuration;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -26,12 +25,14 @@ namespace Behemoths.Services
             SetGraphic(mui.moonGraphicCurrent, rm.MoonGetIcon(ml));
             SetGraphic(mui.moonGraphicNext, rm.MoonGetIcon(ml + 1));
 
-            // The lines quote the config, so a host who tunes the numbers sees the numbers.
-            float size = PluginConfig.BossSizeMultiplier.Value;
-            float health = PluginConfig.BossHealthMultiplier.Value;
-            float damage = PluginConfig.BossDamageMultiplier.Value;
-            float orbs = PluginConfig.OrbValueMultiplier.Value;
-            float loot = PluginConfig.ValuableValueMultiplier.Value;
+            // The lines quote the numbers this level was rolled at, so a host who tunes them
+            // sees the numbers, and everyone else is shown the host's rather than their own.
+            BossTuning tuning = BossRoundService.Tuning;
+            float size = tuning.Size;
+            float health = tuning.Health;
+            float damage = tuning.Damage;
+            float orbs = tuning.OrbValue;
+            float loot = tuning.ValuableValue;
             var lines = new List<Moon.MoonAttribute>
             {
                 new Moon.MoonAttribute { text = size > 1.01f ? $"Behemoths roam this level, {size:0.#}x their size" : "Behemoths roam this level" },

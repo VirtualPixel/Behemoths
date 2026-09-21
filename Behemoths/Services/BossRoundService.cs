@@ -7,13 +7,18 @@ using UnityEngine;
 namespace Behemoths.Services
 {
     /// <summary>
-    /// Host-side brain for boss levels. Decides once per level whether it is a boss
-    /// level (climbing chance, map odds, a cooldown), turns its monsters into bosses,
-    /// and tracks which monsters are bosses so the damage patches can find them.
+    /// The brain for boss levels. The host decides once per level whether it is a boss level
+    /// (climbing chance, map odds, a cooldown), turns its monsters into bosses, and tracks
+    /// which monsters are bosses so the damage patches can find them.
     ///
-    /// Everything here runs on the master client only. ScalerCore syncs the visual
-    /// scaling down to other ScalerCore clients; the cash and damage changes ride
-    /// vanilla RPCs that reach every player, modded or not.
+    /// The decision is the host's alone, but it does not stay there: it goes out over
+    /// <see cref="BehemothsNet"/>, along with each monster the host crowns, so a player
+    /// running the mod gets the boss screen, the orb glow, the tremors and a boss list of
+    /// their own, and so does one who joins halfway through. The cash and damage changes ride
+    /// vanilla RPCs and reach every player, modded or not. Size is the one piece Behemoths
+    /// does not carry: ScalerCore owns the enemy body and only the host may drive it, so the
+    /// size travels over ScalerCore's own sync. Both ends now say in the log whether it
+    /// arrived.
     /// </summary>
     internal static class BossRoundService
     {
@@ -24,11 +29,29 @@ namespace Behemoths.Services
         /// </summary>
         private const string LastBossStat = "behemothsLastBossLevel";
 
-        /// <summary>True while the current level is a boss level.</summary>
+        /// <summary>True while the current level is a boss level. True on every machine that runs the mod.</summary>
         public static bool IsBossLevel { get; private set; }
+
+        /// <summary>
+        /// The numbers this level was rolled at. The host's own config on the host, what the
+        /// host sent on everyone else.
+        /// </summary>
+        public static BossTuning Tuning { get; private set; } = BossTuning.Vanilla;
 
         // The monsters promoted to bosses this level (for the damage patches).
         private static readonly HashSet<Enemy> _bosses = new();
+        // EnemyParent view id -> the level it was named on. The host fills it as it promotes,
+        // everyone else from the messages; on both it answers "have we handled this one yet",
+        // and elsewhere it also holds monsters whose objects are not in the scene yet, which is
+        // what a late joiner gets. Stamping each one means the two messages can arrive in any
+        // order, which they do: a retune re-sends the level and the room hands a joiner the
+        // standing copy last.
+        private static readonly Dictionary<int, int> _bossViews = new();
+        // Counts the levels this host has rolled. It rides along with the verdict so everyone
+        // else can tell a new level from the same level with retuned numbers, without leaning
+        // on a run stat that may not have reached them yet.
+        private static int _levelSerial;
+        private static int _seenLevelSerial;
         // Health is boosted once per monster; scaling is re-applied on every spawn
         // because ScalerCore restores enemy scale when a monster despawns.
         private static readonly HashSet<EnemyParent> _healthBoosted = new();
@@ -47,24 +70,45 @@ namespace Behemoths.Services
         public static void ResetLevel()
         {
             Patches.ReachPatch.Forget();
-            IsBossLevel = false;
+            // Holds destroyed objects from the level just left, so it goes on every machine.
             _bosses.Clear();
             _healthBoosted.Clear();
             _baseHealth.Clear();
             LootBoosted = false;
+
+            // The host owns the verdict and the boss list for every machine, and sends one
+            // message per level. A client that cleared them here would throw away a message
+            // that landed while it was still loading the scene, which is the common case: the
+            // host rolls a level before anyone else has finished opening it. It clears them
+            // when the host's next level arrives instead.
+            if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
+            _bossViews.Clear();
+            IsBossLevel = false;
+            Tuning = BossTuning.Vanilla;
         }
 
         /// <summary>
-        /// Roll the current level. Called once per level on the host, after ResetLevel.
+        /// Roll the current level and tell the room. Called once per level on the host, after
+        /// ResetLevel. The message goes out either way, so a client that was told about the
+        /// last level is told this one is normal instead of assuming it.
         /// </summary>
         public static void DecideForLevel()
         {
             if (!SemiFunc.RunIsLevel()) return;
 
+            BehemothsNet.ClearBosses();
+            _levelSerial++;
+            IsBossLevel = Roll();
+            Tuning = IsBossLevel ? BossTuning.FromConfig() : BossTuning.Vanilla;
+            BehemothsNet.SendLevel(_levelSerial, IsBossLevel, Tuning);
+        }
+
+        private static bool Roll()
+        {
             if (!PluginConfig.Enabled.Value)
             {
                 Plugin.LogAlways("[Decide] mod disabled, normal level");
-                return;
+                return false;
             }
 
             var rm = RunManager.instance;
@@ -74,7 +118,7 @@ namespace Behemoths.Services
             if (levelNumber < PluginConfig.EarliestLevel.Value)
             {
                 Plugin.LogAlways($"[Decide] level {levelNumber} ({map}) below earliest ({PluginConfig.EarliestLevel.Value}), normal level");
-                return;
+                return false;
             }
 
             int lastBoss = LastBossLevel();
@@ -82,26 +126,106 @@ namespace Behemoths.Services
             if (lastBoss > 0 && levelNumber - lastBoss <= cooldown)
             {
                 Plugin.LogAlways($"[Decide] level {levelNumber} ({map}) on cooldown ({levelNumber - lastBoss} since the boss on level {lastBoss}, cooldown {cooldown}), normal level");
-                return;
+                return false;
             }
 
             float chance = BossOdds.ChanceFor(rm.levelCurrent);
             float roll = Random.Range(0f, 100f);
 
-            if (roll < chance)
-            {
-                IsBossLevel = true;
-                // Written straight into the dictionary: PunManager's stat setter reads a
-                // field it only fills in Start, and this runs from an Awake in the same
-                // scene load. Only the host decides, so nothing needs to reach clients.
-                StatsManager.instance.runStats[LastBossStat] = levelNumber;
-                Plugin.LogAlways($"[Decide] level {levelNumber} ({map}) is a BOSS LEVEL (rolled {roll:F1} < {chance:F1})");
-            }
-            else
+            if (roll >= chance)
             {
                 Plugin.LogAlways($"[Decide] level {levelNumber} ({map}) normal (rolled {roll:F1} >= {chance:F1})");
+                return false;
             }
+
+            // Written straight into the dictionary: PunManager's stat setter reads a
+            // field it only fills in Start, and this runs from an Awake in the same
+            // scene load. The cooldown is the host's own bookkeeping, so it stays here.
+            StatsManager.instance.runStats[LastBossStat] = levelNumber;
+            Plugin.LogAlways($"[Decide] level {levelNumber} ({map}) is a BOSS LEVEL (rolled {roll:F1} < {chance:F1})");
+            return true;
         }
+
+        /// <summary>
+        /// The host's verdict for this level, arriving on everyone else. Sent at every level
+        /// start and buffered, so it also reaches a player who joins mid-level.
+        /// </summary>
+        public static void ClientLevel(int levelSerial, bool isBossLevel, BossTuning tuning)
+        {
+            // A new level, rather than the same one with its numbers retuned, is where the
+            // monsters of the last one are forgotten.
+            if (levelSerial != _seenLevelSerial)
+            {
+                _seenLevelSerial = levelSerial;
+                _bosses.Clear();
+                Prune();
+            }
+
+            IsBossLevel = isBossLevel;
+            Tuning = tuning;
+            Plugin.LogAlways(isBossLevel
+                ? $"[Net] host rolled a BOSS LEVEL: size {tuning.Size:0.##}x, health {tuning.Health:0.##}x, damage {tuning.Damage:0.##}x"
+                : "[Net] host rolled a normal level");
+
+            // The monsters may have been named before this landed, so catch up on any whose
+            // objects are already here.
+            if (!isBossLevel) return;
+            foreach (int viewID in _bossViews.Keys)
+                ClientPromote(Resolve(viewID));
+        }
+
+        /// <summary>
+        /// A monster the host has crowned, arriving on everyone else. The message and the
+        /// monster's own spawn arrive in either order (a late joiner is told about monsters
+        /// whose objects are not in its scene yet), so the id is remembered and the work is
+        /// done by whichever of the two comes second.
+        /// </summary>
+        public static void ClientBoss(int levelSerial, int enemyParentViewID)
+        {
+            _bossViews[enemyParentViewID] = levelSerial;
+            if (levelSerial == _seenLevelSerial)
+                ClientPromote(Resolve(enemyParentViewID));
+        }
+
+        /// <summary>
+        /// Treat a monster as a Behemoth on this machine: it joins the boss list the reach and
+        /// hit code reads, and it gets the tremor so every player feels it coming, not just the
+        /// host. No-op for a monster the host never named on this level.
+        /// </summary>
+        public static void ClientPromote(EnemyParent? parent)
+        {
+            if (!IsBossLevel || parent == null || parent.photonView == null) return;
+            if (!_bossViews.TryGetValue(parent.photonView.ViewID, out int serial) || serial != _seenLevelSerial) return;
+
+            Enemy? enemy = parent.Enemy;
+            if (enemy == null || !_bosses.Add(enemy)) return;
+
+            ApplyTremor(parent, enemy);
+            Plugin.LogAlways($"[Net] {parent.enemyName} is a Behemoth here too, size {(SizeApplied(enemy) ? "applied" : "NOT applied, it looks vanilla on this screen")}");
+        }
+
+        private static EnemyParent? Resolve(int viewID)
+        {
+            PhotonView? view = PhotonNetwork.GetPhotonView(viewID);
+            return view != null ? view.GetComponent<EnemyParent>() : null;
+        }
+
+        /// <summary>Drop the monsters named on a level other than the one now running.</summary>
+        private static void Prune()
+        {
+            var stale = new List<int>();
+            foreach (KeyValuePair<int, int> pair in _bossViews)
+                if (pair.Value != _seenLevelSerial) stale.Add(pair.Key);
+            foreach (int viewID in stale) _bossViews.Remove(viewID);
+        }
+
+        /// <summary>
+        /// Whether ScalerCore has this monster at boss size on this machine. Size is the one
+        /// part of a Behemoth that Behemoths does not carry itself, so both ends log what they
+        /// got instead of letting a missing size pass in silence.
+        /// </summary>
+        private static bool SizeApplied(Enemy enemy) =>
+            enemy.HasRigidbody && enemy.Rigidbody != null && ScaleManager.IsScaled(enemy.Rigidbody.gameObject);
 
         private static int LastBossLevel()
         {
@@ -135,6 +259,15 @@ namespace Behemoths.Services
             }
 
             _bosses.Add(enemy);
+
+            // Name it to the room once. A respawn re-applies size and resistance here, but the
+            // room already knows, and the call is buffered, so sending it again would only
+            // grow the buffer a late joiner has to chew through.
+            if (parent.photonView != null && !_bossViews.ContainsKey(parent.photonView.ViewID))
+            {
+                _bossViews[parent.photonView.ViewID] = _levelSerial;
+                BehemothsNet.SendBoss(_levelSerial, parent);
+            }
         }
 
         /// <summary>True if this monster was promoted to a boss this level.</summary>
@@ -149,6 +282,11 @@ namespace Behemoths.Services
         public static void Retune()
         {
             if (!IsBossLevel || !SemiFunc.IsMasterClientOrSingleplayer()) return;
+
+            // The boss screen has already been and gone, but the numbers are what a player
+            // joining later is shown, so the room gets the new ones.
+            Tuning = BossTuning.FromConfig();
+            BehemothsNet.SendLevel(_levelSerial, true, Tuning);
 
             int touched = 0;
             foreach (KeyValuePair<EnemyParent, int> pair in _baseHealth)
@@ -317,12 +455,14 @@ namespace Behemoths.Services
         // Amber so the big prizes read at a glance.
         private static readonly Color OrbColor = new(1f, 0.55f, 0.05f);
 
-        /// <summary>Tint a boss orb's fresnel glow so it stands out. Host-local visual.</summary>
-        public static void TintOrb(ValuableObject valuable)
+        /// <summary>
+        /// Tint a boss orb's fresnel glow so it stands out. A local visual, painted by every
+        /// machine that runs the mod on a boss level, and each player's own OrbGlow setting
+        /// decides whether theirs is painted.
+        /// </summary>
+        public static void TintOrb(EnemyValuable ev)
         {
-            if (!PluginConfig.OrbGlow.Value) return;
-            EnemyValuable? ev = OrbOf(valuable);
-            if (ev == null) return;
+            if (!PluginConfig.OrbGlow.Value || ev == null) return;
 
             // Set both the default and indestructible colors so the startup lerp lands
             // on our color instead of fading back to the vanilla glow.
@@ -342,7 +482,14 @@ namespace Behemoths.Services
             // A despawn restores the scale (ScaleController.OnDisable), so a respawn needs
             // a fresh apply. If the controller is somehow still scaled, leave it: a second
             // apply at the same factor is ScalerCore's toggle and would shrink the boss.
-            ScaleManager.ApplyIfNotScaled(enemy.Rigidbody.gameObject, options);
+            GameObject body = enemy.Rigidbody.gameObject;
+            ScaleManager.ApplyIfNotScaled(body, options);
+
+            // ScalerCore turns a target it will not take into a quiet no-op, and the size is
+            // the one part of a Behemoth that travels on its sync rather than ours. Say so:
+            // a boss that stays vanilla-sized stays vanilla-sized for the whole lobby.
+            if (!ScaleManager.IsScaled(body))
+                Plugin.LogAlways($"[Promote] ScalerCore did not take the size on {enemy.name}; this Behemoth stays vanilla-sized for everyone");
         }
 
         private static ScaleOptions BuildOptions()

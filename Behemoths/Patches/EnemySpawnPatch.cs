@@ -4,9 +4,11 @@ using HarmonyLib;
 namespace Behemoths.Patches
 {
     /// <summary>
-    /// EnemyParent.SpawnRPC is the host-gated spawn handler (it runs Health.OnSpawn and
-    /// Enemy.Spawn). Promoting here means a boss is fully scaled and hardened the moment
-    /// it enters the level, and re-runs on respawn are guarded inside the service.
+    /// EnemyParent.SpawnRPC is the spawn handler, and it runs on every machine in the room.
+    /// On the host that is where a monster is promoted, so a boss is fully scaled and hardened
+    /// the moment it enters the level, with re-runs on respawn guarded inside the service.
+    /// Everyone else uses the same moment to pick up a monster the host has already named, so
+    /// a Behemoth that spawns after the message landed is still treated as one here.
     /// </summary>
     [HarmonyPatch(typeof(EnemyParent), "SpawnRPC")]
     internal static class EnemySpawnPatch
@@ -14,9 +16,12 @@ namespace Behemoths.Patches
         [HarmonyPostfix]
         public static void Postfix(EnemyParent __instance)
         {
-            if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
             if (!SemiFunc.RunIsLevel()) return;
-            BossRoundService.Promote(__instance);
+
+            if (SemiFunc.IsMasterClientOrSingleplayer())
+                BossRoundService.Promote(__instance);
+            else
+                BossRoundService.ClientPromote(__instance);
         }
     }
 }

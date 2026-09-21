@@ -15,6 +15,9 @@ namespace Behemoths.Patches
     /// Every other valuable in a boss level is handled by RoundDirector.StartRoundLogic,
     /// after the extraction goal is locked, so boosting them stays pure profit. One that
     /// sets its value after that sweep gets the same multiplier here.
+    ///
+    /// Value, weight and durability are the host's; the amber glow is a local visual and is
+    /// painted from the orb's own Start, on every machine running the mod.
     /// </summary>
     [HarmonyPatch(typeof(ValuableObject), nameof(ValuableObject.DollarValueSetLogic))]
     internal static class ValuablePatch
@@ -48,7 +51,6 @@ namespace Behemoths.Patches
             }
 
             GrowOrb(__instance);
-            BossRoundService.TintOrb(__instance);
         }
 
         private static void GrowOrb(ValuableObject valuable)
