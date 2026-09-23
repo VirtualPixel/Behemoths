@@ -37,7 +37,7 @@ A player with nothing installed sees a normal-sized monster that just won't go d
 
 Everything works out of the box. The four you're most likely to touch:
 
-- **How often:** BaseChance, MaxChance and CooldownLevels. For a boss on every level, set 100, 100, 0 and EarliestLevel to 1.
+- **How often:** BaseChance, MaxChance and CooldownLevels. For a boss on every level, set 100, 100, 0 and EarliestLevel to 1. To tie them to the moon instead, turn on MoonLevelsOnly.
 - **How big:** SizeMultiplier.
 - **How tough:** HealthMultiplier, DamageMultiplier and DamageResistance. HitCap keeps a big multiplier from one-shotting anyone.
 - **How rich:** OrbValueMultiplier and ValuableMultiplier.
@@ -49,7 +49,7 @@ Every slider also shows up in-game with [REPOConfig](https://thunderstore.io/c/r
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Enabled | true | Turns boss levels on or off. |
-| AnnounceBossLevel | true | BOSS LEVEL on the moon-phase screen when the level loads, for everyone running the mod. On a level that is also a moon change it replaces the moon screen, and the moon's modifiers still apply. |
+| AnnounceBossLevel | true | BOSS LEVEL on the moon-phase screen when the level loads, for everyone running the mod. On a moon-change level the boss lines go under the moon's own. |
 | LogLevel | Off | Off logs a few lines per level, like the boss roll. Debug adds every Behemoth, hit and orb. |
 
 **Boss Levels**
@@ -60,6 +60,7 @@ Every slider also shows up in-game with [REPOConfig](https://thunderstore.io/c/r
 | MaxChance | 60% | Chance from level 10 on. BaseChance wins if it is higher. |
 | CooldownLevels | 3 | Normal levels between boss levels. 0 allows back to back. |
 | EarliestLevel | 3 | First level that can be a boss level. |
+| MoonLevelsOnly | false | Boss levels on every level a new moon starts (5, 10, 15, 20, then every 5th) and no others. Skips the chance and the cooldown. |
 
 **Boss Monsters**
 

@@ -1,6 +1,6 @@
 {
   "name": "Behemoths",
-  "version_number": "1.0.1",
+  "version_number": "1.1.0",
   "website_url": "https://github.com/VirtualPixel/Behemoths",
   "description": "Boss levels for R.E.P.O. Deeper in a run a level can roll where every monster is a Behemoth: bigger, far tougher, hitting twice as hard, dropping orbs worth 2.5x. Only the host needs it, the whole lobby feels it.",
   "dependencies": [

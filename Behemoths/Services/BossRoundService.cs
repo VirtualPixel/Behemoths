@@ -151,6 +151,23 @@ namespace Behemoths.Services
                 return false;
             }
 
+            if (PluginConfig.MoonLevelsOnly.Value)
+            {
+                if (!IsMoonLevel(rm))
+                {
+                    Plugin.LogAlways($"[Decide] level {levelNumber} ({map}) is not a moon level, normal level");
+                    return false;
+                }
+                if (BossOdds.MapWeight(rm.levelCurrent) <= 0f)
+                {
+                    Plugin.LogAlways($"[Decide] level {levelNumber} ({map}) is a moon level but the map's odds are 0, normal level");
+                    return false;
+                }
+                MarkBossLevel(levelNumber);
+                Plugin.LogAlways($"[Decide] level {levelNumber} ({map}) is a BOSS LEVEL (moon level)");
+                return true;
+            }
+
             int lastBoss = LastBossLevel();
             int cooldown = PluginConfig.CooldownLevels.Value;
             if (lastBoss > 0 && levelNumber - lastBoss <= cooldown)
@@ -168,12 +185,24 @@ namespace Behemoths.Services
                 return false;
             }
 
+            MarkBossLevel(levelNumber);
+            Plugin.LogAlways($"[Decide] level {levelNumber} ({map}) is a BOSS LEVEL (rolled {roll:F1} < {chance:F1})");
+            return true;
+        }
+
+        /// <summary>
+        /// A level the moon phase steps up on, by the game's own formula. Past the last moon
+        /// the phase keeps counting, so every 5th level still qualifies.
+        /// </summary>
+        private static bool IsMoonLevel(RunManager rm) =>
+            rm.CalculateMoonLevel(rm.levelsCompleted) > rm.CalculateMoonLevel(rm.levelsCompleted - 1);
+
+        private static void MarkBossLevel(int levelNumber)
+        {
             // Written straight into the dictionary: PunManager's stat setter reads a
             // field it only fills in Start, and this runs from an Awake in the same
             // scene load. The cooldown is the host's own bookkeeping, so it stays here.
             StatsManager.instance.runStats[LastBossStat] = levelNumber;
-            Plugin.LogAlways($"[Decide] level {levelNumber} ({map}) is a BOSS LEVEL (rolled {roll:F1} < {chance:F1})");
-            return true;
         }
 
         /// <summary>

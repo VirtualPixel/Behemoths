@@ -26,6 +26,7 @@ namespace Behemoths.Configuration
         public static ConfigEntry<float> MaxChance = null!;
         public static ConfigEntry<int> CooldownLevels = null!;
         public static ConfigEntry<int> EarliestLevel = null!;
+        public static ConfigEntry<bool> MoonLevelsOnly = null!;
 
         // Boss Monsters
         public static ConfigEntry<float> BossSizeMultiplier = null!;
@@ -61,7 +62,7 @@ namespace Behemoths.Configuration
                 "Turns boss levels on or off.");
 
             AnnounceBossLevel = config.Bind("General", "AnnounceBossLevel", true,
-                "Shows BOSS LEVEL on the game's moon-phase screen once the level loads, with this level's numbers. Everyone running the mod sees it, reading the host's numbers. On a level that is also a moon change it replaces the moon screen, and the moon's modifiers still apply.");
+                "Shows BOSS LEVEL on the game's moon-phase screen once the level loads, with this level's numbers. Everyone running the mod sees it, reading the host's numbers. On a level a new moon starts, the boss lines are added under the moon's own.");
 
             LoggingLevel = config.Bind("General", "LogLevel", VerbosityLevel.Off,
                 "Off logs a few lines per level: the boss roll, the loot boost and the popup. Debug adds every Behemoth, hit and orb. Verbose logs everything.");
@@ -85,6 +86,9 @@ namespace Behemoths.Configuration
                 new ConfigDescription(
                     "First level that can be a boss level. The game holds its nastier monsters back for the first two levels too.",
                     new AcceptableValueRange<int>(1, 50)));
+
+            MoonLevelsOnly = config.Bind("Boss Levels", "MoonLevelsOnly", false,
+                "Boss levels land on every level a new moon phase starts (5, 10, 15, 20, then every 5th) and nowhere else. The chance and the cooldown are skipped, EarliestLevel and a map's 0 odds still hold.");
 
             BossSizeMultiplier = config.Bind("Boss Monsters", "SizeMultiplier", 1.4f,
                 new ConfigDescription(

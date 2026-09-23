@@ -5,9 +5,11 @@ using UnityEngine.UI;
 namespace Behemoths.Services
 {
     /// <summary>
-    /// Announces a boss level on the game's own moon-phase screen, retitled BOSS LEVEL and
-    /// listing this level's numbers. Called from the game's moon check, which runs once per
-    /// level as the intro finishes for every player.
+    /// Announces a boss level on the game's own moon-phase screen, listing this level's
+    /// numbers. When a level opens a new moon, the screen keeps the moon's title and lines and
+    /// the boss lines follow them; any other level gets the screen retitled BOSS LEVEL.
+    /// Called from the game's moon check, which runs once per level as the intro finishes
+    /// for every player.
     /// </summary>
     internal static class BossAnnouncer
     {
@@ -33,23 +35,37 @@ namespace Behemoths.Services
             float damage = tuning.Damage;
             float orbs = tuning.OrbValue;
             float loot = tuning.ValuableValue;
-            var lines = new List<Moon.MoonAttribute>
+            var bossLines = new List<Moon.MoonAttribute>
             {
                 new Moon.MoonAttribute { text = size > 1.01f ? $"Behemoths roam this level, {size:0.#}x their size" : "Behemoths roam this level" },
                 new Moon.MoonAttribute { text = $"{health:0.#}x the health, hits {damage:0.#}x as hard" },
                 new Moon.MoonAttribute { text = $"Their orbs are worth {orbs:0.#}x" }
             };
             if (loot > 1.01f)
-                lines.Add(new Moon.MoonAttribute { text = $"Every valuable is worth {loot:0.#}x more" });
+                bossLines.Add(new Moon.MoonAttribute { text = $"Every valuable is worth {loot:0.#}x more" });
 
-            mui.textTitle.text = "BOSS LEVEL";
+            // Same test the game's check uses to decide the moon screen shows this level.
+            bool newMoon = rm.moonLevelChanged && rm.moonLevel > 0 && rm.moonLevel <= rm.moons.Count;
+            List<Moon.MoonAttribute> lines;
+            if (newMoon)
+            {
+                // A fresh list: the moon's own one lives on the Moon asset for the whole session.
+                lines = new List<Moon.MoonAttribute>(rm.MoonGetAttributes(rm.moonLevel));
+                lines.Add(new Moon.MoonAttribute { text = "<color=#FF4A3D>BOSS LEVEL</color>" });
+                lines.AddRange(bossLines);
+                mui.textTitle.text = rm.MoonGetName(rm.moonLevel);
+            }
+            else
+            {
+                lines = bossLines;
+                mui.textTitle.text = "BOSS LEVEL";
+            }
             mui.attributes = lines;
             mui.SetState(MoonUI.State.Start);
 
-            // On a moon change the moon's own screen would queue up behind this one. Its
-            // modifiers apply either way.
+            // Consumed here, or the next level's check shows the moon screen a level late.
             rm.moonLevelChanged = false;
-            Plugin.LogAlways("[Announce] BOSS LEVEL popup shown");
+            Plugin.LogAlways(newMoon ? "[Announce] boss lines added to the moon popup" : "[Announce] BOSS LEVEL popup shown");
             return true;
         }
 

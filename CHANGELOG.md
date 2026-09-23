@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- New `MoonLevelsOnly` setting, off by default. Turn it on and boss levels land with the moon
+  instead of rolling: levels 5, 10, 15 and 20, then every 5th level after that. The chance
+  and the cooldown are skipped.
+- A boss level that starts a new moon adds its lines to the moon screen now, under the
+  moon's own, instead of taking the screen over.
+
 ## 1.0.1
 
 - Boss levels now reach everyone running the mod, not just the host. The verdict, the numbers
