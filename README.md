@@ -42,7 +42,7 @@ Everything works out of the box. The four you're most likely to touch:
 - **How tough:** HealthMultiplier, DamageMultiplier and DamageResistance. HitCap keeps a big multiplier from one-shotting anyone.
 - **How rich:** OrbValueMultiplier and ValuableMultiplier.
 
-Every slider also shows up in-game with [REPOConfig](https://thunderstore.io/c/repo/p/nickklmao/REPOConfig/).
+Every slider also shows up in-game with [REPOConfig](https://thunderstore.io/c/repo/p/REPOModding/REPOConfig/).
 
 **General**
 

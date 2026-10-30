@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2
+
+- A new icon with a frame around it. The mod itself is unchanged.
+
+## 1.1.1
+
+- Updated for the 0.5 game build. Boss levels, the moon levels and the settings all work as before.
+
 ## 1.1.0
 
 - New `MoonLevelsOnly` setting, off by default. Turn it on and boss levels land with the moon
