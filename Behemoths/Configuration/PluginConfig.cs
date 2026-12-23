@@ -35,6 +35,14 @@ namespace Behemoths.Configuration
         public static ConfigEntry<float> BossDamageResistance = null!;
         public static ConfigEntry<float> BossHitCap = null!;
         public static ConfigEntry<bool> BossTremors = null!;
+        public static ConfigEntry<bool> WallDamage = null!;
+
+        // Level Scaling
+        public static ConfigEntry<float> HealthPerLevel = null!;
+        public static ConfigEntry<float> DamagePerLevel = null!;
+        public static ConfigEntry<float> ValuePerLevel = null!;
+        public static ConfigEntry<bool> BossShop = null!;
+        public static ConfigEntry<int> ShopIncome = null!;
 
         // Boss Loot
         public static ConfigEntry<float> OrbValueMultiplier = null!;
@@ -62,7 +70,7 @@ namespace Behemoths.Configuration
                 "Turns boss levels on or off.");
 
             AnnounceBossLevel = config.Bind("General", "AnnounceBossLevel", true,
-                "Shows BOSS LEVEL on the game's moon-phase screen once the level loads, with this level's numbers. Everyone running the mod sees it, reading the host's numbers. On a level a new moon starts, the boss lines are added under the moon's own.");
+                "Shows BOSS LEVEL on the game's moon-phase screen once the level loads, with this level's numbers. Everyone gets the host's numbers. On a level a new moon starts, the boss lines are added under the moon's own.");
 
             LoggingLevel = config.Bind("General", "LogLevel", VerbosityLevel.Off,
                 "Off logs a few lines per level: the boss roll, the loot boost and the popup. Debug adds every Behemoth, hit and orb. Verbose logs everything.");
@@ -92,7 +100,7 @@ namespace Behemoths.Configuration
 
             BossSizeMultiplier = config.Bind("Boss Monsters", "SizeMultiplier", 1.4f,
                 new ConfigDescription(
-                    "How much bigger a Behemoth is. Its body grows wider with it but stays door height, so it can still follow you through the building. Players need ScalerCore to see the size.",
+                    "How much bigger a Behemoth is. The bigger it is, the louder, deeper and echoier it sounds. It still fits through doors.",
                     new AcceptableValueRange<float>(1f, 4f)));
 
             BossHealthMultiplier = config.Bind("Boss Monsters", "HealthMultiplier", 3f,
@@ -102,7 +110,7 @@ namespace Behemoths.Configuration
 
             BossDamageMultiplier = config.Bind("Boss Monsters", "DamageMultiplier", 2f,
                 new ConfigDescription(
-                    "How much harder a Behemoth hits. Applies to every player, with or without the mod.",
+                    "How much harder a Behemoth hits. Applies to every player.",
                     new AcceptableValueRange<float>(1f, 10f)));
 
             BossDamageResistance = config.Bind("Boss Monsters", "DamageResistance", 0.5f,
@@ -117,6 +125,32 @@ namespace Behemoths.Configuration
 
             BossTremors = config.Bind("Boss Monsters", "Tremors", true,
                 "Shakes your camera when a Behemoth moves nearby. Your own setting, not the host's.");
+
+            WallDamage = config.Bind("Boss Monsters", "WallDamage", true,
+                "Bosses break the level. Late in a run the Clown cuts doors and the Huntsman shoots holes, and you can use them too. Trudge leaves dents from the start. Lasts until the level ends. The host decides about the holes, the dents are your own setting.");
+
+            HealthPerLevel = config.Bind("Level Scaling", "HealthPerLevel", 8f,
+                new ConfigDescription(
+                    "Percent of HealthMultiplier added per level past EarliestLevel. It never stops climbing, but each level adds a bit less than the last. 0 keeps it flat.",
+                    new AcceptableValueRange<float>(0f, 50f)));
+
+            DamagePerLevel = config.Bind("Level Scaling", "DamagePerLevel", 4f,
+                new ConfigDescription(
+                    "Same for DamageMultiplier. HitCap creeps toward 100 along with it but never gets there. 0 keeps both flat.",
+                    new AcceptableValueRange<float>(0f, 50f)));
+
+            ValuePerLevel = config.Bind("Level Scaling", "ValuePerLevel", 5f,
+                new ConfigDescription(
+                    "Same for the cash, both the orbs and everything else on the level, except this one never slows down. 0 keeps it flat.",
+                    new AcceptableValueRange<float>(0f, 50f)));
+
+            BossShop = config.Bind("Level Scaling", "BossShop", true,
+                "Bosses earn money every level and spend it before a boss level. What they bought sticks for the rest of the run, and the boss screen reads you the receipt.");
+
+            ShopIncome = config.Bind("Level Scaling", "ShopIncome", 100,
+                new ConfigDescription(
+                    "How fast bosses earn, in percent. 200 is twice as fast.",
+                    new AcceptableValueRange<int>(0, 500)));
 
             OrbValueMultiplier = config.Bind("Boss Loot", "OrbValueMultiplier", 2.5f,
                 new ConfigDescription(

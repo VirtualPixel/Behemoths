@@ -17,7 +17,7 @@ namespace Behemoths.Patches
     /// sets its value after that sweep gets the same multiplier here.
     ///
     /// Value, weight and durability are the host's; the amber glow is a local visual and is
-    /// painted from the orb's own Start, on every machine running the mod.
+    /// painted from the orb's own Start, on every machine.
     /// </summary>
     [HarmonyPatch(typeof(ValuableObject), nameof(ValuableObject.DollarValueSetLogic))]
     internal static class ValuablePatch
@@ -42,10 +42,10 @@ namespace Behemoths.Patches
                 return;
             }
 
-            float mult = PluginConfig.OrbValueMultiplier.Value;
+            float mult = BossRoundService.Tuning.OrbValue;
             if (mult != 1f)
             {
-                float value = Mathf.Round(__instance.dollarValueCurrent * mult);
+                float value = LevelGrowth.Value(__instance.dollarValueCurrent, mult);
                 BossRoundService.SetValue(__instance, value);
                 Plugin.LogVerbose($"[Loot] orb value x{mult} -> {value}");
             }

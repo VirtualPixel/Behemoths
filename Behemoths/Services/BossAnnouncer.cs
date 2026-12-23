@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Behemoths.Services.Shop;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,6 +14,8 @@ namespace Behemoths.Services
     /// </summary>
     internal static class BossAnnouncer
     {
+        private const int MostLines = 9;
+
         /// <summary>Shows the popup. False when the screen isn't ready, so the game's own check runs.</summary>
         public static bool Show(MoonUI mui)
         {
@@ -35,14 +38,16 @@ namespace Behemoths.Services
             float damage = tuning.Damage;
             float orbs = tuning.OrbValue;
             float loot = tuning.ValuableValue;
-            var bossLines = new List<Moon.MoonAttribute>
+            // All the numbers on one line. The shop needs the room.
+            string numbers = $"{size:0.#}x the size, {health:0.#}x the health, hits {damage:0.#}x as hard, orbs worth {orbs:0.#}x";
+            if (loot > 1.01f) numbers += $", everything else {loot:0.#}x";
+
+            var bossLines = new List<Moon.MoonAttribute>();
+            foreach (string receipt in ShopLines.Write(tuning.Shop.Owned, tuning.Shop.CrewDollars))
             {
-                new Moon.MoonAttribute { text = size > 1.01f ? $"Behemoths roam this level, {size:0.#}x their size" : "Behemoths roam this level" },
-                new Moon.MoonAttribute { text = $"{health:0.#}x the health, hits {damage:0.#}x as hard" },
-                new Moon.MoonAttribute { text = $"Their orbs are worth {orbs:0.#}x" }
-            };
-            if (loot > 1.01f)
-                bossLines.Add(new Moon.MoonAttribute { text = $"Every valuable is worth {loot:0.#}x more" });
+                int fit = ShopLines.Fit(receipt);
+                bossLines.Add(Line(fit < 100 ? $"<size={fit}%>{receipt}</size>" : receipt));
+            }
 
             // Same test the game's check uses to decide the moon screen shows this level.
             bool newMoon = rm.moonLevelChanged && rm.moonLevel > 0 && rm.moonLevel <= rm.moons.Count;
@@ -51,12 +56,15 @@ namespace Behemoths.Services
             {
                 // A fresh list: the moon's own one lives on the Moon asset for the whole session.
                 lines = new List<Moon.MoonAttribute>(rm.MoonGetAttributes(rm.moonLevel));
-                lines.Add(new Moon.MoonAttribute { text = "<color=#FF4A3D>BOSS LEVEL</color>" });
+                lines.Add(Line($"<color=#FF4A3D>BOSS LEVEL</color> {numbers}"));
                 lines.AddRange(bossLines);
+                // One more than this and the last one is on top of the skip button.
+                if (lines.Count > MostLines) lines.RemoveRange(MostLines, lines.Count - MostLines);
                 mui.textTitle.text = rm.MoonGetName(rm.moonLevel);
             }
             else
             {
+                bossLines.Insert(0, Line(numbers));
                 lines = bossLines;
                 mui.textTitle.text = "BOSS LEVEL";
             }
@@ -68,6 +76,8 @@ namespace Behemoths.Services
             Plugin.LogAlways(newMoon ? "[Announce] boss lines added to the moon popup" : "[Announce] BOSS LEVEL popup shown");
             return true;
         }
+
+        private static Moon.MoonAttribute Line(string text) => new() { text = text };
 
         private static void SetGraphic(RawImage img, Texture tex)
         {

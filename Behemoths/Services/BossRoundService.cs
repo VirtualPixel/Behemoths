@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Behemoths.Configuration;
+using Behemoths.Services.Shop;
 using Photon.Pun;
 using ScalerCore;
 using UnityEngine;
@@ -12,10 +13,10 @@ namespace Behemoths.Services
     /// which monsters are bosses so the damage patches can find them.
     ///
     /// The decision is the host's alone, but it does not stay there: it goes out over
-    /// <see cref="BehemothsNet"/>, along with each monster the host crowns, so a player
-    /// running the mod gets the boss screen, the orb glow, the tremors and a boss list of
+    /// <see cref="BehemothsNet"/>, along with each monster the host crowns, so every
+    /// player gets the boss screen, the orb glow, the tremors and a boss list of
     /// their own, and so does one who joins halfway through. The cash and damage changes ride
-    /// vanilla RPCs and reach every player, modded or not. Size is the one piece Behemoths
+    /// vanilla RPCs. Size is the one piece Behemoths
     /// does not carry: ScalerCore owns the enemy body and only the host may drive it, so the
     /// size travels over ScalerCore's own sync. Both ends say in the log whether it arrived.
     /// </summary>
@@ -73,6 +74,8 @@ namespace Behemoths.Services
         public static void ResetLevel()
         {
             Patches.ReachPatch.Forget();
+            BossKit.ForgetLevel();
+            BossShop.ForgetLevel();
             // Holds destroyed objects from the level just left, so it goes on every machine.
             _bosses.Clear();
             _healthBoosted.Clear();
@@ -114,6 +117,11 @@ namespace Behemoths.Services
         /// <summary>Who rolled a level, and their count of it, in one comparable number.</summary>
         private static long Stamp(int hostActor, int levelSerial) => ((long)hostActor << 32) | (uint)levelSerial;
 
+        public static int LevelSerial => _levelSerial;
+
+        /// <summary>Whether something the host sent is about the level this machine is showing.</summary>
+        public static bool IsThisLevel(int hostActor, int levelSerial) => Stamp(hostActor, levelSerial) == _seenLevel;
+
         private static long ThisLevel() =>
             Stamp(PhotonNetwork.InRoom ? PhotonNetwork.LocalPlayer.ActorNumber : 0, _levelSerial);
 
@@ -129,9 +137,14 @@ namespace Behemoths.Services
             BehemothsNet.ClearBosses();
             _levelSerial++;
             IsBossLevel = Roll();
-            Tuning = IsBossLevel ? BossTuning.FromConfig() : BossTuning.Vanilla;
+            Tuning = IsBossLevel ? BossTuning.FromConfig(LevelNumber, BossShop.Visit()) : BossTuning.Vanilla;
+            if (IsBossLevel)
+                Plugin.LogAlways($"[Decide] level {LevelNumber}: health x{Tuning.Health:0.##}, damage x{Tuning.Damage:0.##}, hit cap {Tuning.HitCap:0.#}%, orbs x{Tuning.OrbValue:0.##}, loot x{Tuning.ValuableValue:0.##}");
             BehemothsNet.SendLevel(_levelSerial, IsBossLevel, Tuning);
         }
+
+        // levelsCompleted is 0 on the first level.
+        private static int LevelNumber => RunManager.instance.levelsCompleted + 1;
 
         private static bool Roll()
         {
@@ -142,7 +155,7 @@ namespace Behemoths.Services
             }
 
             var rm = RunManager.instance;
-            int levelNumber = rm.levelsCompleted + 1; // levelsCompleted is 0 on the first level
+            int levelNumber = LevelNumber;
             string map = BossOdds.MapName(rm.levelCurrent);
 
             if (levelNumber < PluginConfig.EarliestLevel.Value)
@@ -262,6 +275,8 @@ namespace Behemoths.Services
             if (enemy == null || !_bosses.Add(enemy)) return;
 
             ApplyTremor(parent, enemy);
+            ScaleBodiless(enemy);
+            BossKit.Equip(parent, enemy);
             // The size rides ScalerCore's own sync, which can land after this message, so the
             // note says how far it has got rather than passing judgement on it. The host says
             // the authoritative word when ScalerCore turns a monster down.
@@ -323,6 +338,7 @@ namespace Behemoths.Services
             }
 
             _bosses.Add(enemy);
+            BossKit.Equip(parent, enemy);
 
             // Name it to the room once. A respawn re-applies size and resistance here, but the
             // room already knows, and the call is buffered, so sending it again would only
@@ -341,7 +357,8 @@ namespace Behemoths.Services
         /// Push the current config onto every boss that is alive right now. Size goes through
         /// ScalerCore's rescale path, the body caps are re-read by its per-frame clamp, health
         /// is rebuilt from the vanilla base so it never compounds, and resistance is re-set.
-        /// Damage, hit cap, and reach read the config at hit time and need nothing here.
+        /// Damage and the hit cap come off Tuning at hit time and reach reads the config, so neither
+        /// needs anything here.
         /// </summary>
         public static void Retune()
         {
@@ -349,7 +366,7 @@ namespace Behemoths.Services
 
             // The boss screen has already been and gone, but the numbers are what a player
             // joining later is shown, so the room gets the new ones.
-            Tuning = BossTuning.FromConfig();
+            Tuning = BossTuning.FromConfig(LevelNumber, Tuning.Shop);
             BehemothsNet.SendLevel(_levelSerial, true, Tuning);
 
             int touched = 0;
@@ -368,12 +385,16 @@ namespace Behemoths.Services
                 ApplyResistance(enemy);
                 touched++;
             }
-            Plugin.LogAlways($"[Tune] size {PluginConfig.BossSizeMultiplier.Value:0.##} collider {PluginConfig.BossColliderCap.Value:0.##} height {PluginConfig.BossHeightCap.Value:0.##} width {PluginConfig.BossWidthCap.Value:0.##} health x{PluginConfig.BossHealthMultiplier.Value:0.##} resist {PluginConfig.BossDamageResistance.Value:0.##} damage x{PluginConfig.BossDamageMultiplier.Value:0.##}: {touched} live boss(es) updated");
+            Plugin.LogAlways($"[Tune] size {PluginConfig.BossSizeMultiplier.Value:0.##} collider {PluginConfig.BossColliderCap.Value:0.##} height {PluginConfig.BossHeightCap.Value:0.##} width {PluginConfig.BossWidthCap.Value:0.##} health x{Tuning.Health:0.##} resist {PluginConfig.BossDamageResistance.Value:0.##} damage x{Tuning.Damage:0.##}: {touched} live boss(es) updated");
         }
 
         private static void RetuneScale(Enemy enemy)
         {
-            if (!enemy.HasRigidbody || enemy.Rigidbody == null) return;
+            if (!enemy.HasRigidbody || enemy.Rigidbody == null)
+            {
+                ScaleBodiless(enemy);
+                return;
+            }
 
             GameObject body = enemy.Rigidbody.gameObject;
             ScaleController? ctrl = ScaleManager.GetController(body);
@@ -419,20 +440,8 @@ namespace Behemoths.Services
         /// never exceeds HitCap percent of the victim's max health unless the vanilla hit
         /// already did.
         /// </summary>
-        public static int BoostHit(int damage, int maxHealth)
-        {
-            float mult = PluginConfig.BossDamageMultiplier.Value;
-            if (damage <= 0 || mult <= 1f) return damage;
-
-            int boosted = Mathf.RoundToInt(damage * mult);
-            float capPercent = PluginConfig.BossHitCap.Value;
-            if (capPercent < 100f)
-            {
-                int cap = Mathf.RoundToInt(maxHealth * capPercent / 100f);
-                boosted = Mathf.Min(boosted, Mathf.Max(damage, cap));
-            }
-            return boosted;
-        }
+        public static int BoostHit(int damage, int maxHealth) =>
+            LevelGrowth.Hit(damage, Tuning.Damage, maxHealth, Tuning.HitCap);
 
         /// <summary>
         /// Boost the cash value of every placed valuable in a boss level. Runs after the
@@ -445,7 +454,7 @@ namespace Behemoths.Services
             if (!IsBossLevel || LootBoosted) return;
             LootBoosted = true;
 
-            float mult = PluginConfig.ValuableValueMultiplier.Value;
+            float mult = Tuning.ValuableValue;
             if (mult == 1f) return;
 
             int boosted = 0;
@@ -459,7 +468,7 @@ namespace Behemoths.Services
                 // placeholder 100. It gets boosted when it sets its value.
                 if (!valuable.dollarValueSet) continue;
                 float before = valuable.dollarValueCurrent;
-                float after = Mathf.Round(before * mult);
+                float after = LevelGrowth.Value(before, mult);
                 SetValue(valuable, after);
                 added += after - before;
                 boosted++;
@@ -483,10 +492,10 @@ namespace Behemoths.Services
         {
             if (!IsBossLevel || !LootBoosted) return;
 
-            float mult = PluginConfig.ValuableValueMultiplier.Value;
+            float mult = Tuning.ValuableValue;
             if (mult == 1f) return;
 
-            float after = Mathf.Round(valuable.dollarValueCurrent * mult);
+            float after = LevelGrowth.Value(valuable.dollarValueCurrent, mult);
             SetValue(valuable, after);
             Plugin.LogInfo($"[Loot] late valuable {valuable.name} x{mult} -> {after}");
         }
@@ -536,9 +545,24 @@ namespace Behemoths.Services
                 ev.outerMaterial.SetColor("_FresnelColor", OrbColor);
         }
 
+        /// <summary>
+        /// The Peeper has no physics body, so ScalerCore has nothing to hold on to. It never moves
+        /// off its spot on the ceiling and it hangs from its own origin, so growing it right there
+        /// is all it takes. Every machine does it for itself.
+        /// </summary>
+        private static void ScaleBodiless(Enemy enemy)
+        {
+            if (!enemy.TryGetComponent(out EnemyCeilingEye _)) return;
+            enemy.transform.localScale = Vector3.one * Mathf.Max(1f, Tuning.Size);
+        }
+
         private static void ApplyScale(Enemy enemy)
         {
-            if (!enemy.HasRigidbody || enemy.Rigidbody == null) return;
+            if (!enemy.HasRigidbody || enemy.Rigidbody == null)
+            {
+                ScaleBodiless(enemy);
+                return;
+            }
 
             ScaleOptions options = BuildOptions();
             if (options.Factor <= 1f) return;
@@ -553,7 +577,11 @@ namespace Behemoths.Services
             // the one part of a Behemoth that travels on its sync rather than ours. Say so:
             // a boss that stays vanilla-sized stays vanilla-sized for the whole lobby.
             if (!ScaleManager.IsScaled(body))
-                Plugin.LogAlways($"[Promote] ScalerCore did not take the size on {enemy.name}; this Behemoth stays vanilla-sized for everyone");
+            {
+                // No name at the normal log level. The console would tell you who is here.
+                Plugin.LogAlways("[Promote] ScalerCore did not take the size on one of them, it stays vanilla-sized for everyone");
+                Plugin.LogInfo($"[Promote] that was {enemy.name}");
+            }
         }
 
         private static ScaleOptions BuildOptions()
@@ -589,7 +617,7 @@ namespace Behemoths.Services
         {
             if (!enemy.HasHealth || enemy.Health == null) return;
 
-            if (PluginConfig.BossHealthMultiplier.Value <= 1f || KeepsNormalHealth(enemy)) return;
+            if (Tuning.Health <= 1f || KeepsNormalHealth(enemy)) return;
 
             int newMax = BossMaxHealth(enemy.Health.health);
             enemy.Health.health = newMax;
@@ -599,8 +627,7 @@ namespace Behemoths.Services
             Plugin.LogVerbose($"[Promote] health -> {newMax}");
         }
 
-        private static int BossMaxHealth(int baseHealth) =>
-            Mathf.Max(1, Mathf.RoundToInt(baseHealth * Mathf.Max(1f, PluginConfig.BossHealthMultiplier.Value)));
+        private static int BossMaxHealth(int baseHealth) => LevelGrowth.Health(baseHealth, Tuning.Health);
 
         // The Tick keeps its normal pool. Its health is its hunger: it only bites while below
         // the full mark its animator holds, and that mark is not networked, so a bigger pool

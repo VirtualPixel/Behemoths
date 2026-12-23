@@ -1,10 +1,10 @@
 {
   "name": "Behemoths",
-  "version_number": "1.1.2",
+  "version_number": "1.2.0",
   "website_url": "https://github.com/VirtualPixel/Behemoths",
-  "description": "Boss levels for R.E.P.O. Deeper in a run a level can roll where every monster is a Behemoth: bigger, far tougher, hitting twice as hard, dropping orbs worth 2.5x. Only the host needs it, the whole lobby feels it.",
+  "description": "Boss levels for R.E.P.O. Deeper in a run a level can roll where every monster is a Behemoth: bigger, far tougher, hitting twice as hard, dropping orbs worth 2.5x. Everyone in the lobby needs it.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "Vippy-ScalerCore-1.1.1"
+    "Vippy-ScalerCore-1.1.2"
   ]
 }

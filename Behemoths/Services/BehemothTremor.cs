@@ -6,7 +6,7 @@ namespace Behemoths.Services
     /// <summary>
     /// Rides on a boss's body and shakes the camera while the boss moves nearby, so a Behemoth
     /// is felt through the walls before it is seen. Camera shake is local, so every player
-    /// running the mod gets their own, and each can turn theirs off. Lives on the enemy's own
+    /// gets their own, and each can turn theirs off. Lives on the enemy's own
     /// object, so it goes away with the level.
     /// </summary>
     internal class BehemothTremor : MonoBehaviour

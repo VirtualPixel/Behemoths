@@ -52,6 +52,7 @@ namespace Behemoths.Services
         {
             if (!Reachable) return;
             PhotonNetwork.RemoveBufferedRPCs(View!.ViewID, BossRpc);
+            PhotonNetwork.RemoveBufferedRPCs(View!.ViewID, nameof(BehemothsHoleRPC));
         }
 
         /// <summary>
@@ -92,6 +93,66 @@ namespace Behemoths.Services
         {
             if (!SemiFunc.MasterOnlyRPC(_info)) return;
             BossRoundService.ClientBoss(HostOf(_info), levelSerial, enemyParentViewID);
+        }
+
+        /// <summary>
+        /// Host: a boss is about to fire its extra lasers. Every player's own game draws
+        /// them and checks whether they hit that player.
+        /// </summary>
+        public static void SendVolley(EnemyParent parent, int lasers, float yaw, bool turns)
+        {
+            if (Reachable && parent.photonView != null)
+                View!.RPC(nameof(BehemothsVolleyRPC), RpcTarget.Others, parent.photonView.ViewID, lasers, yaw, turns);
+        }
+
+        [PunRPC]
+        private void BehemothsVolleyRPC(int enemyParentViewID, int lasers, float yaw, bool turns, PhotonMessageInfo _info = default)
+        {
+            if (!SemiFunc.MasterOnlyRPC(_info)) return;
+            PhotonView? view = PhotonNetwork.GetPhotonView(enemyParentViewID);
+            Shop.ClownLasers? clown = view != null ? view.GetComponentInChildren<Shop.ClownLasers>(true) : null;
+            if (clown != null) clown.Fire(lasers, yaw, turns);
+        }
+
+        /// <summary>Host: another slam from the Mentalist. The bodies hit the floor for everyone, the bang is ours.</summary>
+        public static void SendSlam(EnemyParent parent)
+        {
+            if (Reachable && parent.photonView != null)
+                View!.RPC(nameof(BehemothsSlamRPC), RpcTarget.Others, parent.photonView.ViewID);
+        }
+
+        [PunRPC]
+        private void BehemothsSlamRPC(int enemyParentViewID, PhotonMessageInfo _info = default)
+        {
+            if (!SemiFunc.MasterOnlyRPC(_info)) return;
+            PhotonView? view = PhotonNetwork.GetPhotonView(enemyParentViewID);
+            if (view != null) Shop.SlamSeries.Bang(view.GetComponent<EnemyParent>());
+        }
+
+        /// <summary>Host: a hole in a wall. Buffered, so whoever joins later gets the same walls.</summary>
+        public static void SendHole(int levelSerial, Shop.WallHole hole)
+        {
+            if (Reachable) View!.RPC(nameof(BehemothsHoleRPC), RpcTarget.OthersBuffered, levelSerial, hole.Pack());
+        }
+
+        /// <summary>Host: a burn where there was nothing to cut. Not worth keeping for who joins later.</summary>
+        public static void SendScorch(int levelSerial, Vector3 at, Vector3 normal, float size)
+        {
+            if (Reachable) View!.RPC(nameof(BehemothsScorchRPC), RpcTarget.Others, levelSerial, at, normal, size);
+        }
+
+        [PunRPC]
+        private void BehemothsScorchRPC(int levelSerial, Vector3 at, Vector3 normal, float size, PhotonMessageInfo _info = default)
+        {
+            if (SemiFunc.MasterOnlyRPC(_info)) Shop.WallHoles.HearScorch(HostOf(_info), levelSerial, at, normal, size);
+        }
+
+        [PunRPC]
+        private void BehemothsHoleRPC(int levelSerial, float[] numbers, PhotonMessageInfo _info = default)
+        {
+            if (!SemiFunc.MasterOnlyRPC(_info)) return;
+            Shop.WallHole? hole = Shop.WallHole.Unpack(numbers);
+            if (hole != null) Shop.WallHoles.Hear(HostOf(_info), levelSerial, hole);
         }
 
         private static int HostOf(PhotonMessageInfo info) => info.Sender != null ? info.Sender.ActorNumber : 0;

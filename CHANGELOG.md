@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.2.0
+
+- Bosses keep scaling with the level now, forever. Health and damage slow down the deeper you
+  get so they don't turn into bullet sponges, the cash doesn't.
+- The bosses have their own shop now. They get paid every level, more if you break stuff or
+  leave it behind, and before a boss level a few of them go spend it. The boss screen reads
+  you the receipts, it just won't say which of them are in there with you.
+- All 30 monsters have something only they can buy, and it keeps growing. Trudge can't be
+  stunned, that tickles, and later he buys a black hole. The Reaper learned to spin. The gnomes
+  unionized and then found out about carts. The Mentalist slams you 10 times for the noise and
+  Hidden moves your loot around when he's bored. Whole list is in the readme.
+- What they buy sticks for the run and saves with it. `BossShop` turns it off, `ShopIncome` is
+  how fast they earn.
+- New `Level Scaling` settings if you want any of that faster, slower or off.
+- Bosses break the level now. Late in a run the Clown cuts doors through walls and the Huntsman
+  shoots holes in them, and you can use them too. Shots that can't cut a wall leave a burn.
+  Trudge leaves footprints and craters.
+  `WallDamage` turns it all off.
+- Every boss drops an orb, even the ones that normally don't. Gnomes drop a small one. On a
+  normal level they still drop nothing.
+- Boss gnomes can climb stairs again.
+- The pony works as a boss. It was hanging in the air with its legs crumpled up.
+- Everyone in the lobby needs the mod now, not just the host.
+- Needs ScalerCore 1.1.2, thats where the gnome and pony fixes are.
+
 ## 1.1.2
 
 - A new icon with a frame around it. The mod itself is unchanged.

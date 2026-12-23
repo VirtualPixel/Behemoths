@@ -12,7 +12,7 @@ namespace Behemoths.Patches
     /// hit land, so on a boss hit against a remote player it checks the collider's own
     /// per-player cooldown, the same gate the victim's machine uses, and sends just the
     /// extra damage to that player through the game's HurtOtherRPC. The victim's own
-    /// game applies the vanilla part as usual, mod or no mod.
+    /// game applies the vanilla part as usual.
     /// </summary>
     [HarmonyPatch(typeof(HurtCollider), "PlayerHurt")]
     internal static class HurtColliderPlayerHurtPatch
