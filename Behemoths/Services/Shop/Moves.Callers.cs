@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -35,7 +36,7 @@ namespace Behemoths.Services.Shop
                     if (!everyone && Vector3.Dot(bowtie.transform.forward, to.normalized) < 0.5f) continue;
                     if (Crowd.Sees(bowtie.enemy.CenterTransform.position, player, 15f)) Crowd.KnockLoose(player, 1f);
                 }
-                if (kit.Steps >= 3) EmptyCarts(kit.Position, 10f, kit.Steps >= 4);
+                if (kit.Steps >= 3) EmptyCarts(bowtie, kit.Position, 10f, kit.Steps >= 4);
             });
 
             Start<EnemyCeilingEye>("StateHasTarget", (eye, kit) => kit.Flag = false);
@@ -226,7 +227,7 @@ namespace Behemoths.Services.Shop
                     next = enemy;
                     break;
                 }
-            if (next == null || !next.TryGetComponent(out EnemyUpscream catcher) || !Crowd.Sees(next.CenterTransform.position, player, 14f)) return;
+            if (next == null || !next.TryGetComponent(out EnemyUpscream catcher) || !Crowd.Open(next.CenterTransform.position, player, 14f)) return;
 
             tosses++;
             if (tosses >= kit.Steps - 1)
@@ -254,7 +255,7 @@ namespace Behemoths.Services.Shop
             nextToss = 0f;
         }
 
-        private static void EmptyCarts(Vector3 position, float reach, bool shove)
+        private static void EmptyCarts(EnemyBowtie bowtie, Vector3 position, float reach, bool shove)
         {
             foreach (PhysGrabCart cart in Carts.All())
             {
@@ -266,9 +267,23 @@ namespace Behemoths.Services.Shop
                     thing.rb.linearVelocity = away.normalized * 2f + Vector3.up * 5f;
                 }
                 if (!shove || !Carts.Free(cart) || Carts.OffLimits(cart.transform.position, cart)) continue;
-                Vector3 roll = cart.transform.position - position;
+                bowtie.StartCoroutine(Shove(cart, position));
+            }
+        }
+
+        // The loot goes first. A cart that rolls takes everything in it along. And it doesn't roll
+        // far by itself, so it gets blown along for a bit.
+        private static IEnumerator Shove(PhysGrabCart cart, Vector3 from)
+        {
+            yield return new WaitForSeconds(0.6f);
+            for (float left = 0.8f; left > 0f && Carts.Free(cart); left -= Time.fixedDeltaTime)
+            {
+                Vector3 roll = cart.transform.position - from;
                 roll.y = 0f;
-                if (Crowd.OnNavMesh(cart.transform.position + roll.normalized * 3f, 1f, out _)) cart.rb.linearVelocity = roll.normalized * 4f;
+                roll.Normalize();
+                if (!Crowd.OnNavMesh(cart.transform.position + roll * 1.5f, 0.75f, out _)) yield break;
+                cart.rb.linearVelocity = roll * 4f + Vector3.up * cart.rb.linearVelocity.y;
+                yield return new WaitForFixedUpdate();
             }
         }
 

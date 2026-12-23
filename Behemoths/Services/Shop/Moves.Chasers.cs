@@ -9,9 +9,17 @@ namespace Behemoths.Services.Shop
         /// <summary>The ones that don't stop at you, and the ones that aren't really gone.</summary>
         private static void Chasers()
         {
+            // Out of time, or out of someone to chase. The game has forgotten which one a frame later.
+            Instead<EnemyDuck>("ChaseStop", (duck, kit) =>
+            {
+                kit.Flag = duck.chaseTimer >= 10f;
+                return false;
+            });
             Before<EnemyDuck>("StateDeTransform", (duck, kit) =>
             {
-                PlayerAvatar? next = duck.chaseTimer >= 10f ? NextVictim(kit, duck.playerTarget, 12f, 3, kit.Steps >= 2 ? kit.Player : null) : null;
+                bool tired = kit.Flag;
+                kit.Flag = false;
+                PlayerAvatar? next = tired ? NextVictim(kit, duck.playerTarget, 12f, 3, kit.Steps >= 2 ? kit.Player : null) : null;
                 if (next == null) return ChainOver(kit);
                 duck.playerTarget = next;
                 Crowd.TellTarget(duck.photonView, "UpdatePlayerTargetRPC", next);
@@ -224,6 +232,8 @@ namespace Behemoths.Services.Shop
             kit.Count++;
             kit.Done.Add(player);
             robe.enemy.EnemyTeleported(spot);
+            // Or she slides on for two meters, the way she was going before.
+            robe.enemy.NavMeshAgent.Agent.velocity = Vector3.zero;
 
             // Stands there with its eyes shut until someone looks at it, and gives them a second.
             for (float wait = kit.Steps >= 3 ? 8f : 0f; wait > 0f && !robe.enemy.IsStunned(); wait -= 0.1f)

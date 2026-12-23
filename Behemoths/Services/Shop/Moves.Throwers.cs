@@ -181,7 +181,8 @@ namespace Behemoths.Services.Shop
             if (kit == null || kit.Steps < 2) return;
             Enemy? monster = Crowd.NearestMonster(kit, kit.Position, 25f, 3f);
             if (monster == null) return;
-            Vector3 to = monster.transform.position - kit.Position;
+            PlayerTumble? victim = pony.playerTarget != null ? pony.playerTarget.tumble : null;
+            Vector3 to = monster.transform.position - (victim != null && victim.isTumbling ? victim.rb.position : kit.Position);
             to.y = 0f;
             float up = direction.y;
             direction = (to.normalized * Mathf.Sqrt(Mathf.Max(0f, 1f - up * up)) + Vector3.up * up).normalized;

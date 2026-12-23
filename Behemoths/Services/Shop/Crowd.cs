@@ -132,9 +132,12 @@ namespace Behemoths.Services.Shop
         /// Nothing but air and loose stuff between here and them. The game's own check has to land
         /// on their body, and loot flying around is enough to stop it.
         /// </summary>
-        public static bool Sees(Vector3 from, PlayerAvatar player, float reach)
+        public static bool Sees(Vector3 from, PlayerAvatar player, float reach) =>
+            player.enemyVisionFreezeTimer <= 0f && Open(from, player, reach);
+
+        /// <summary>The same without the half second where nobody can see someone who just fell over.</summary>
+        public static bool Open(Vector3 from, PlayerAvatar player, float reach)
         {
-            if (player.enemyVisionFreezeTimer > 0f) return false;
             Vector3 at = player.isTumbling ? player.tumble.physGrabObject.centerPoint : player.PlayerVisionTarget.VisionTransform.position;
             return Vector3.Distance(from, at) < reach
                 && !Physics.Linecast(from, at, LayerMask.GetMask("Default", "PhysGrabObjectHinge"), QueryTriggerInteraction.Ignore);
