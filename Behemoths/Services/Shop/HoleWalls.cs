@@ -83,7 +83,7 @@ namespace Behemoths.Services.Shop
         /// <summary>Something to stand on between the two rooms, where there may be no floor at all.</summary>
         public static Transform Sill(WallHole hole, HoleShape shape, Transform parent)
         {
-            shape.Widest(0f, 0.1f, out float left, out float right);
+            shape.Widest(0f, shape.Height * 0.2f, out float left, out float right);
             var sill = new GameObject("Behemoth hole floor") { layer = LayerMask.NameToLayer("Default") };
             sill.transform.SetParent(parent, false);
             sill.transform.SetPositionAndRotation(hole.At((left + right) / 2f, -0.1f, hole.Depth / 2f), hole.Rotation);

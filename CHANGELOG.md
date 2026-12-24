@@ -14,10 +14,12 @@
 - What they buy sticks for the run and saves with it. `BossShop` turns it off, `ShopIncome` is
   how fast they earn.
 - New `Level Scaling` settings if you want any of that faster, slower or off.
-- Bosses break the level now. Late in a run the Clown cuts doors through walls and the Huntsman
-  shoots holes in them, and you can use them too. Shots that can't cut a wall leave a burn.
-  Trudge leaves footprints and craters.
+- Bosses break the level now. The Huntsman shoots peepholes in the walls and the Clown burns
+  holes in them, and the more they buy the bigger those get. If you fit you can use them, and
+  so can the monsters. Shots that can't cut a wall leave a burn. Trudge leaves footprints and
+  craters.
   `WallDamage` turns it all off.
+- The Huntsman can ride the pony, if the pony paid for the lessons. Shoot him off.
 - Every boss drops an orb, even the ones that normally don't. Gnomes drop a small one. On a
   normal level they still drop nothing.
 - Boss gnomes can climb stairs again.

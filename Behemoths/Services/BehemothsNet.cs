@@ -129,6 +129,23 @@ namespace Behemoths.Services
             if (view != null) Shop.SlamSeries.Bang(view.GetComponent<EnemyParent>());
         }
 
+        /// <summary>Host: he got on, or he's off. How that looks is done on every machine.</summary>
+        public static void SendSaddle(EnemyParent pony, EnemyParent rider, bool on)
+        {
+            if (Reachable && pony.photonView != null && rider.photonView != null)
+                View!.RPC(nameof(BehemothsSaddleRPC), RpcTarget.Others, pony.photonView.ViewID, rider.photonView.ViewID, on);
+        }
+
+        [PunRPC]
+        private void BehemothsSaddleRPC(int ponyViewID, int riderViewID, bool on, PhotonMessageInfo _info = default)
+        {
+            if (!SemiFunc.MasterOnlyRPC(_info)) return;
+            PhotonView? under = PhotonNetwork.GetPhotonView(ponyViewID), over = PhotonNetwork.GetPhotonView(riderViewID);
+            EnemySnatcher? pony = under != null ? under.GetComponentInChildren<EnemySnatcher>(true) : null;
+            EnemyHunter? hunter = over != null ? over.GetComponentInChildren<EnemyHunter>(true) : null;
+            if (pony != null && hunter != null) Shop.Saddle.Set(pony, hunter, on);
+        }
+
         /// <summary>Host: a hole in a wall. Buffered, so whoever joins later gets the same walls.</summary>
         public static void SendHole(int levelSerial, Shop.WallHole hole)
         {

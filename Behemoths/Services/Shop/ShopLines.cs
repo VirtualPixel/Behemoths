@@ -58,6 +58,7 @@ namespace Behemoths.Services.Shop
                 Item.Stun => $"{total}% shorter stuns",
                 Item.Rest => $"back {total}% sooner after they leave",
                 Item.Overtime => "nobody goes home early",
+                Item.Rider => "taught the Huntsman to ride. Neither of them has a license",
                 _ => "",
             };
         }

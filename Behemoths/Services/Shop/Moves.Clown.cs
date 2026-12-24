@@ -16,13 +16,13 @@ namespace Behemoths.Services.Shop
             Start<EnemyBeamer>("StateAttackStart", (clown, kit) =>
             {
                 kit.Count++;
-                kit.Flag = kit.Steps >= 4 && kit.Count % 2 == 0;
+                kit.Flag = kit.Steps >= 5 && kit.Count % 2 == 0;
                 if (kit.Flag) return;
-                int lasers = kit.Steps >= 3 ? 5 : kit.Steps == 2 ? 3 : 1;
+                int lasers = kit.Steps >= 4 ? 5 : kit.Steps >= 2 ? 3 : 1;
                 float yaw = clown.aimHorizontalTarget.eulerAngles.y;
                 if (clown.playerTarget != null) yaw = Quaternion.LookRotation(clown.playerTarget.transform.position - kit.Position).eulerAngles.y;
-                kit.GetComponent<ClownLasers>().Fire(lasers, yaw, kit.Steps >= 5);
-                BehemothsNet.SendVolley(kit.Parent, lasers, yaw, kit.Steps >= 5);
+                kit.GetComponent<ClownLasers>().Fire(lasers, yaw, kit.Steps >= 6);
+                BehemothsNet.SendVolley(kit.Parent, lasers, yaw, kit.Steps >= 6);
             });
             Start<EnemyBeamer>("StateAttack", (clown, kit) =>
             {

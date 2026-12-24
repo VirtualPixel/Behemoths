@@ -127,7 +127,7 @@ namespace Behemoths.Configuration
                 "Shakes your camera when a Behemoth moves nearby. Your own setting, not the host's.");
 
             WallDamage = config.Bind("Boss Monsters", "WallDamage", true,
-                "Bosses break the level. Late in a run the Clown cuts doors and the Huntsman shoots holes, and you can use them too. Trudge leaves dents from the start. Lasts until the level ends. The host decides about the holes, the dents are your own setting.");
+                "Bosses break the level. The Clown burns holes and the Huntsman shoots them, and later in a run they get big enough to use. Trudge leaves dents from the start. Lasts until the level ends. The host decides about the holes, the dents are your own setting.");
 
             HealthPerLevel = config.Bind("Level Scaling", "HealthPerLevel", 8f,
                 new ConfigDescription(

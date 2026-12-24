@@ -3,19 +3,21 @@ using UnityEngine;
 namespace Behemoths.Services.Shop
 {
     /// <summary>
-    /// The late Huntsman's shots go into the wall and out the other side. First just enough to look
+    /// The Huntsman's shots go into the wall and out the other side. First just enough to look
     /// through, and a second shot at the edge makes it wider.
     /// </summary>
     internal static class HunterHoles
     {
-        private const int FirstStep = 4;
+        private const int FirstStep = 2;
 
         private static readonly HoleOrder[] orders =
         {
             Round(6, 0.55f, 0.24f),
-            Round(8, 1.1f, 0.5f, 0.24f),
+            Round(8, 0.8f, 0.36f, 0.24f),
+            Round(8, 1.05f, 0.5f, 0.24f),
+            Round(8, 1.05f, 0.7f, 0.5f, 0.24f),
             Round(8, 1.6f, 1f, 0.5f, 0.24f),
-            Round(6, 2.8f, 2.3f, 1.3f, 0.7f, 0.24f),
+            Round(6, 2.8f, 2.3f, HoleOrder.ForCart, 1f, 0.7f, 0.24f),
         };
 
         private static HoleOrder Round(int limit, float widest, params float[] sizes) =>

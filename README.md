@@ -20,7 +20,8 @@ Deeper into a run, a level can roll as a **boss level**. Every monster on it is 
 - **Hits hurt, within reason.** Behemoth hits do double damage. One hit never takes more than 75% of your max health unless the normal hit already would, so a hit you'd survive at full health, you still survive.
 - **It never stops getting worse.** Health, damage and cash all climb with the level. Health and damage slow down as they go (about 5x health on level 20, 10x on level 200) so a fight stays a fight. The cash doesn't slow down.
 - **The bosses have their own shop.** They earn money every level, and whatever you break or leave behind is a tip. Before a boss level a few of them go spend it, and the boss screen reads you the receipts. What they buy they keep for the rest of the run. More on that below.
-- **They break the level.** Late in a run the Clown's laser cuts doors through walls and the Huntsman shoots holes in them. They stay open until the level ends, and if you fit you can use them too. A wall they can't cut gets a burn mark. Trudge leaves footprints and craters wherever he goes.
+- **They break the level.** The Huntsman shoots peepholes in the walls and the Clown burns holes in them. They get bigger with everything those two buy, up to real doors if the wall is up for it. They stay open until the level ends, and whoever fits can use them, you or a monster. A wall they can't cut gets a burn mark. Trudge leaves footprints and craters wherever he goes.
+- **The Huntsman learned to ride.** The Pony can pick up riding lessons from level 8. If the Huntsman is on the same level he climbs on, it does the running and he does the shooting. Hurt him or stun either one and he falls off, but he will try again.
 - **You feel them coming.** A Behemoth on the move shakes your camera when it gets close.
 - **The payout.** Every Behemoth drops an orb, even monsters that normally don't, like gnomes (theirs is a small one). A Behemoth's orb is worth 2.5x, twice the size, heavier, and takes about five times the knocks before it loses value. Every other valuable on the level is worth 1.5x. The level still spawns its usual loot and keeps its usual goal.
 
@@ -33,14 +34,14 @@ Each monster has one thing only it can buy, and it gets worse every time it save
 | Monster | From level | Buys first | Buys later |
 | --- | --- | --- | --- |
 | Trudge | 3 | Can't be stunned. That tickles. | Opens a black hole when he slams, then it stays open longer, then he throws it at you |
-| Huntsman | 4 | Fires again, where you were running to | Walks over when he misses, then a third shot, then holes in the walls that keep getting bigger |
+| Huntsman | 4 | Fires again, where you were running to | Shoots peepholes, then walks over when he misses, then a third shot, and the holes keep getting bigger |
 | Reaper | 5 | Hits you, then goes for your closest friend | Learns to spin. Twice as long, then at you on purpose, then off other Reapers |
 | Headman | 3 | Pretends to give up, then comes back | Waits for you in the dark, then does it all again |
 | Robe | 6 | Lose it once and it turns up behind you | Does it to your friend too, then stands there until you turn around |
 | Hidden | 4 | Redecorates. Your loot floats off and ends up somewhere else, in one piece | Carries you and your stuff to the nearest other monster, then brings a monster to you |
 | Mentalist | 5 | Throws what it lifted at whoever got away | Three things, then he slams you 5 times, then 10. Only the first one hurts, but everyone hears it |
 | Chef | 3 | Misses, bounces, tries again | Bounces at your friend |
-| Clown | 5 | Another laser, out the back | Three, then five, then aimlock, then the whole room turns, then he cuts his own doors |
+| Clown | 5 | Another laser, out the back | Three, then small holes in the walls, then five lasers, then aimlock, then the whole room turns and he cuts his own doors |
 | Bowtie | 3 | Screams your stuff out of your hands | Everyone's hands, then the cart, then the cart itself |
 | Shadow Child | 6 | Holds your gaze. Get behind something | Harder, then two of you at once |
 | Peeper | 4 | Stare too long and it calls a monster over | Moves on to whoever comes to help, then calls two |
@@ -61,7 +62,7 @@ Each monster has one thing only it can buy, and it gets worse every time it save
 | Cleanup Crew | 5 | The head plays dead. Don't go near it | In your cart, then again if you run |
 | Tick | 3 | Shares its drink with a hurt monster | Then jumps on your friend |
 | Elsa | 5 | Holds a grudge against your friend too | Two friends, then she plays fetch with whatever you're holding |
-| Pony | 7 | Takes your stuff and spits it at your friend | Spits you at the nearest monster |
+| Pony | 7 | Takes your stuff and spits it at your friend | Takes the Huntsman along, and spits you at the nearest monster |
 
 Most of these want a second player to pick on. Alone you get off easier.
 

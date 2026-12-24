@@ -84,6 +84,24 @@ namespace Behemoths.Tests
         }
 
         [Fact]
+        public void ADoorIsAsWideAtYourFeetAsAtYourHips()
+        {
+            foreach ((float width, float height) in new[] { (0.7f, 0.95f), (1f, 1f), (1.7f, 2f), (2.7f, 2.6f) })
+                for (int seed = 0; seed < 50; seed++)
+                {
+                    var shape = new HoleShape(width, height, -0.3f, 0.5f, seed);
+                    foreach (float y in new[] { 0.05f, height * 0.4f })
+                    {
+                        Assert.InRange(shape.WidthAt(y), width * 0.8f, width * 1.2f);
+                        Assert.True(shape.Inside(width * 0.38f, y) && shape.Inside(-width * 0.38f, y));
+                    }
+                    Assert.Equal(0f, shape.WidthAt(height * 1.3f));
+                    Assert.True(shape.WidthAt(height * 0.97f) < shape.WidthAt(height * 0.4f));
+                    Assert.False(shape.Inside(width * 0.7f, height * 0.4f));
+                }
+        }
+
+        [Fact]
         public void WallsFurtherAwayAreLeftAlone()
         {
             var shape = new HoleShape(2f, 2f, -0.3f, 0.5f, 1);

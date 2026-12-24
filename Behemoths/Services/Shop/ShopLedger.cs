@@ -134,8 +134,8 @@ namespace Behemoths.Services.Shop
                     int have = Count(kind, item);
                     if (have >= kind.Limit(item) || level < kind.MinLevel(item, have + 1) || ShopStock.Price(item, have) > budget) continue;
                     basket.Add(item);
-                    // First on every shelf, and nobody walks past it if they can pay.
-                    if (item == Item.Special) break;
+                    // The good stuff is first on the shelf, and nobody walks past it if they can pay.
+                    if (item is Item.Special or Item.Rider) break;
                 }
                 if (basket.Count == 0) return bought;
 

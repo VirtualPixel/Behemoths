@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Behemoths.Configuration;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace Behemoths.Services.Shop
 {
@@ -20,7 +19,7 @@ namespace Behemoths.Services.Shop
 
         private readonly List<WallHole> holes = new();
         private readonly Queue<IEnumerator> waiting = new();
-        private readonly List<NavMeshLinkInstance> links = new();
+        private readonly HoleWays ways = new();
         private readonly LevelPieces pieces = new();
         private readonly Stopwatch clock = new();
         private readonly Dictionary<string, (int, float)> used = new();
@@ -99,13 +98,22 @@ namespace Behemoths.Services.Shop
             if (!HoleSpot.Worth(wall, out why)) return null;
             int seed = Random.Range(1, 1 << 20);
             foreach (Vector2 size in order.Sizes)
+            {
+                if (!order.OnFloor && ToWalkThrough(wall, size.x, seed) is { } low) return low;
                 if (HoleSpot.Find(wall, size.x, size.y, order.OnFloor, seed, out why) is { } hole) return hole;
+            }
+            foreach (float size in order.Rounds)
+                if (ToWalkThrough(wall, size, seed) is { } low) return low;
             // Low enough to climb into.
             if (order.Rounds.Length > 0 && HoleSpot.Floor(wall.point + wall.normal * 0.45f, out float floor)) wall.point = new Vector3(wall.point.x, Mathf.Min(wall.point.y, floor + 0.25f + order.Rounds[0] / 2f), wall.point.z);
             foreach (float size in order.Rounds)
                 if (HoleSpot.Find(wall, size, size, false, seed, out why) is { } hole) return hole;
             return null;
         }
+
+        // The same size, but with its feet on the ground. Never lower than a Semibot on its knees.
+        private static WallHole? ToWalkThrough(RaycastHit wall, float size, int seed) =>
+            size < HoleOrder.ForPeople ? null : HoleSpot.Find(wall, size, Mathf.Max(size, 0.95f), true, seed, out _);
 
         // Nothing to cut here, but he did hit it.
         private void Scorch(HoleOrder order, RaycastHit wall)
@@ -158,11 +166,19 @@ namespace Behemoths.Services.Shop
             if (early.Count > 0 && Here() != null) instance!.CatchUp();
         }
 
+        /// <summary>The host named the level. The room may hand that over after the holes.</summary>
+        public static void LevelNamed()
+        {
+            early.RemoveAll(e => !BossRoundService.IsThisLevel(e.Host, e.Level));
+            LevelReady();
+        }
+
         private void CatchUp()
         {
-            foreach ((int host, int level, WallHole hole) in early)
-                if (BossRoundService.IsThisLevel(host, level)) Open(hole);
-            early.Clear();
+            // Anything else may be about a level we haven't been told about yet, so it stays.
+            for (int i = 0; i < early.Count; i++)
+                if (BossRoundService.IsThisLevel(early[i].Host, early[i].Level)) Open(early[i].Hole);
+            early.RemoveAll(e => BossRoundService.IsThisLevel(e.Host, e.Level));
         }
 
         /// <summary>The hole a hit here would run into.</summary>
@@ -186,6 +202,7 @@ namespace Behemoths.Services.Shop
                 Vector3 middle = wider.ToWorld.inverse.MultiplyPoint3x4(old.At(0f, old.Height / 2f, 0f));
                 if (old == wider || Mathf.Abs(middle.z) > 0.2f || Mathf.Abs(middle.x) > wider.Width / 2f || middle.y < 0f || middle.y > wider.Height) continue;
                 holes.Remove(old);
+                ways.Remove(old);
                 Destroy(edge.gameObject);
             }
         }
@@ -249,6 +266,7 @@ namespace Behemoths.Services.Shop
             clock.Reset();
             var maker = new HoleCut(shape);
             var fresh = new List<(MeshFilter Wall, Mesh Mesh)>();
+            var ruined = new List<MeshFilter>();
             Material? material = null;
             float widest = 0f;
             foreach (MeshFilter wall in walls)
@@ -273,6 +291,7 @@ namespace Behemoths.Services.Shop
                 Mesh made = pieces.Own(mesh.Write(" (hole)"));
                 Count("write");
                 fresh.Add((wall, made));
+                if (HoleProps.Ruined(wall, maker.Lost)) ruined.Add(wall);
                 var look = wall.GetComponent<MeshRenderer>();
                 if (look.bounds.size.sqrMagnitude > widest)
                 {
@@ -293,6 +312,7 @@ namespace Behemoths.Services.Shop
             foreach ((MeshFilter wall, Mesh mesh) in fresh)
                 if (wall != null) wall.sharedMesh = mesh;
             int boxes = HoleWalls.Open(hole, shape);
+            HoleProps.Clear(hole, shape, pieces, ruined);
             if (hole.OnFloor) edge.Sill = HoleWalls.Sill(hole, shape, transform);
             HoleWalls.Line(hole, shape, edge.transform);
             dents?.Gone(hole);
@@ -302,7 +322,7 @@ namespace Behemoths.Services.Shop
 
             yield return null;
             clock.Restart();
-            Path(hole);
+            if (SemiFunc.IsMasterClientOrSingleplayer()) ways.Add(hole, shape);
             Bang(hole);
             Count("path");
             Finished++;
@@ -321,33 +341,6 @@ namespace Behemoths.Services.Shop
             return world;
         }
 
-        // Monsters walk where the navmesh says. This tells it there is a way through now.
-        private void Path(WallHole hole)
-        {
-            if (!hole.OnFloor || hole.Width < 1.2f || hole.Height < 1.5f || !SemiFunc.IsMasterClientOrSingleplayer()) return;
-            if (!NavMesh.SamplePosition(hole.At(0f, 0f, -0.6f), out NavMeshHit here, 1f, NavMesh.AllAreas)
-                || !NavMesh.SamplePosition(hole.At(0f, 0f, hole.Depth + 0.6f), out NavMeshHit there, 1f, NavMesh.AllAreas)) return;
-            foreach (int agent in Agents())
-            {
-                NavMeshLinkInstance link = NavMesh.AddLink(new NavMeshLinkData
-                {
-                    startPosition = here.position,
-                    endPosition = there.position,
-                    width = Mathf.Max(0f, hole.Width - 1.2f),
-                    costModifier = -1f,
-                    bidirectional = true,
-                    area = 0,
-                    agentTypeID = agent,
-                });
-                if (NavMesh.IsLinkValid(link)) links.Add(link);
-            }
-        }
-
-        private static IEnumerable<int> Agents()
-        {
-            for (int i = 0; i < NavMesh.GetSettingsCount(); i++) yield return NavMesh.GetSettingsByIndex(i).agentTypeID;
-        }
-
         private static void Bang(WallHole hole)
         {
             Vector3 middle = hole.At(0f, hole.Height / 2f, 0f);
@@ -358,9 +351,11 @@ namespace Behemoths.Services.Shop
             if (clown != null && clown.laser != null) clown.laser.soundLaserHitStart.Play(middle);
         }
 
+        private void Update() => ways.Tick();
+
         private void OnDestroy()
         {
-            foreach (NavMeshLinkInstance link in links) NavMesh.RemoveLink(link);
+            ways.Drop();
             dents?.Drop();
             pieces.Drop();
             if (instance == this) instance = null;

@@ -14,6 +14,8 @@ namespace Behemoths.Services.Shop
         Stun = 5,
         Rest = 6,
         Overtime = 7,
+        /// <summary>The Pony takes the Huntsman along.</summary>
+        Rider = 8,
     }
 
     /// <summary>One monster as a customer: what it is called and what the store will sell it.</summary>
@@ -22,7 +24,7 @@ namespace Behemoths.Services.Shop
         /// <summary>The brain class without its "Enemy", which is also the save key.</summary>
         public readonly string Id;
         public readonly string Name;
-        /// <summary>First level its own ability is for sale. Every step after that waits five more levels.</summary>
+        /// <summary>First level its own ability is for sale. Every step after that waits a bit longer.</summary>
         public readonly int FromLevel;
         /// <summary>How the ability reads once it has this many steps. The last one is the limit.</summary>
         public readonly string[] Steps;
@@ -50,12 +52,15 @@ namespace Behemoths.Services.Shop
 
         /// <summary>The first level this many of the item can be owned.</summary>
         public int MinLevel(Item item, int count) =>
-            item == Item.Special ? FromLevel + (count - 1) * 5 : item == Item.Overtime ? 12 : 1;
+            item == Item.Special ? FromLevel + (count - 1) * ShopStock.LevelsBetween : item == Item.Overtime ? 12 : item == Item.Rider ? 8 : 1;
     }
 
     /// <summary>The boss shop's shelves. No Unity types in here so it can be tested on its own.</summary>
     internal static class ShopStock
     {
+        /// <summary>Levels between one step of an ability and the next.</summary>
+        public const int LevelsBetween = 2;
+
         private static readonly Item[] All = { Item.Sight, Item.Hearing, Item.Speed, Item.Stun };
         private static readonly Item[] AllAndRange = { Item.Range, Item.Sight, Item.Hearing, Item.Speed, Item.Stun };
         // These steer their own body, so a faster nav agent would do nothing for them.
@@ -75,12 +80,12 @@ namespace Behemoths.Services.Shop
                 "can't be stunned, and throws his black hole at you. No refunds"),
             new("Hunter", "Huntsman", 4, new[] { Item.Hearing, Item.Speed, Item.Stun },
                 "fires again, where you were running to",
-                "fires twice, and walks over if he missed",
-                "fires 3 in a row, and walks over if he missed",
-                "fires 3 in a row, walks over if he missed, and shoots peepholes. He can see you",
-                "fires 3 in a row, walks over if he missed, and the peepholes are bigger now",
-                "fires 3 in a row, walks over if he missed, and you fit through the holes now",
-                "fires 3 in a row, walks over if he missed, and shoots doors. For your cart"),
+                "fires twice, and shoots peepholes. He can see you",
+                "fires twice, walks over if he missed, and the peepholes got bigger",
+                "fires 3 in a row, walks over if he missed, and the peepholes got bigger again",
+                "fires 3 in a row, walks over if he missed, and calls those holes windows now",
+                "fires 3 in a row, walks over if he missed, and you might fit through the holes now",
+                "fires 3 in a row, walks over if he missed, and shoots doors. If the wall is up for it"),
             new("Runner", "Reaper", 5, All,
                 "hits you, then goes for your closest friend",
                 "hits your friend too, and learned to spin. Let it rip-off",
@@ -110,9 +115,9 @@ namespace Behemoths.Services.Shop
             new("Beamer", "Clown", 5, All,
                 "+1 laser, out the back",
                 "+3 lasers, that's a cross. Duck",
-                "+5 lasers, that's the whole room. Duck",
-                "+5 lasers, and aimlock. Keep moving",
-                "+5 lasers, aimlock, and now the room turns. Duck and keep moving",
+                "+3 lasers, and they burn small holes in the walls. Hi",
+                "+5 lasers, that's the whole room, and the holes got bigger. Duck",
+                "+5 lasers, bigger holes, and aimlock. Keep moving",
                 "+5 lasers, aimlock, the room turns, and he cuts his own doors",
                 "+5 lasers, aimlock, the room turns, and he cuts bigger doors now. You're welcome",
                 "+5 lasers, aimlock, the room turns, and he's going for open plan"),
@@ -193,10 +198,12 @@ namespace Behemoths.Services.Shop
                 "holds a grudge against your friend too",
                 "holds a grudge against 2 friends too",
                 "holds a grudge against 2 friends too, and plays fetch. With your loot"),
-            new("Snatcher", "Pony", 7, NotSpeed,
+            new("Snatcher", "Pony", 7, new[] { Item.Rider, Item.Sight, Item.Hearing, Item.Stun },
                 "takes your stuff and spits it at your friend",
                 "spits your stuff at your friend, and you at the nearest monster"),
         };
+
+        public static readonly Kind Pony = System.Array.Find(Kinds, k => k.Id == "Snatcher");
 
         // What each copy adds. Past the end of the list it either sells out or keeps adding Tail.
         private static readonly Dictionary<Item, (float[] Steps, float Tail)> Effects = new()
@@ -208,6 +215,7 @@ namespace Behemoths.Services.Shop
             [Item.Stun] = (new[] { 20f, 15f, 10f, 5f, 5f, 5f }, 0f),
             [Item.Rest] = (new[] { 15f, 10f, 10f, 5f, 5f, 5f, 5f, 5f }, 0f),
             [Item.Overtime] = (new[] { 1f }, 0f),
+            [Item.Rider] = (new[] { 1f }, 0f),
         };
 
         public static int Limit(Item item) =>
@@ -228,11 +236,13 @@ namespace Behemoths.Services.Shop
         /// <summary>Price of the next one, in thousands. Straight line up, so level 200 still shops.</summary>
         public static int Price(Item item, int owned) => item switch
         {
-            Item.Special => 6 + 5 * owned + owned * owned,
+            Item.Special => 3 + owned,
             Item.Sight or Item.Hearing => (int)(5f * (1f + 0.35f * owned)),
             Item.Stun => (int)(6f * (1f + 0.35f * owned)),
             Item.Rest => (int)(10f * (1f + 0.35f * owned)),
             Item.Overtime => 25,
+            // Cheap for what it is. The pony only shops now and then, any dearer and no run would ever see it.
+            Item.Rider => 4,
             _ => (int)(8f * (1f + 0.35f * owned)),
         };
     }

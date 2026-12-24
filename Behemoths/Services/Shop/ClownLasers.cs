@@ -125,16 +125,24 @@ namespace Behemoths.Services.Shop
             WallHoles.Hit(order, beam.position - beam.forward * nose, beam.forward, Reach + nose);
         }
 
-        // Six is plenty. More than that and it's one big room with some pillars in it.
+        private const int FirstCut = 3;
+
+        // Small round ones first, then doors. Six is plenty, more than that and it's one big room
+        // with some pillars in it.
         private static readonly float[] rounds = { 1f, 0.7f };
         private static readonly HoleOrder[] orders =
         {
-            new("Clown", 2, 6f, true, new Vector2(1.7f, 2f), new Vector2(1.2f, 1.8f)) { Rounds = rounds },
-            new("Clown", 4, 6f, true, new Vector2(2.2f, 2.3f), new Vector2(1.7f, 2f), new Vector2(1.2f, 1.8f)) { Rounds = rounds },
-            new("Clown", 6, 6f, true, new Vector2(2.7f, 2.6f), new Vector2(2.2f, 2.3f), new Vector2(1.7f, 2f), new Vector2(1.2f, 1.8f)) { Rounds = rounds },
+            Round(0.6f, 0.4f),
+            Round(0.9f, 0.6f, 0.4f),
+            Round(HoleOrder.TooNarrow, 0.9f, 0.6f, 0.4f),
+            new("Clown", 3, 6f, true, new Vector2(1.7f, 2.3f), new Vector2(1.7f, 2f), new Vector2(HoleOrder.ForCart, 1.6f), new Vector2(HoleOrder.TooNarrow, 1.8f)) { Rounds = rounds },
+            new("Clown", 4, 6f, true, new Vector2(2.2f, 2.4f), new Vector2(1.7f, 2.3f), new Vector2(1.7f, 2f), new Vector2(HoleOrder.ForCart, 1.6f), new Vector2(HoleOrder.TooNarrow, 1.8f)) { Rounds = rounds },
+            new("Clown", 6, 6f, true, new Vector2(2.7f, 2.6f), new Vector2(2.2f, 2.4f), new Vector2(1.7f, 2.3f), new Vector2(1.7f, 2f), new Vector2(HoleOrder.ForCart, 1.6f), new Vector2(HoleOrder.TooNarrow, 1.8f)) { Rounds = rounds },
         };
 
-        internal static HoleOrder? Order(int steps) => steps < 6 ? null : orders[Mathf.Min(steps - 6, orders.Length - 1)];
+        private static HoleOrder Round(params float[] sizes) => new("Clown", 3, 6f, false) { Rounds = sizes };
+
+        internal static HoleOrder? Order(int steps) => steps < FirstCut ? null : orders[Mathf.Min(steps - FirstCut, orders.Length - 1)];
 
         private void Touch()
         {

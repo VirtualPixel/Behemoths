@@ -21,6 +21,7 @@ namespace Behemoths.Services.Shop
         private Material glow = null!;
         private Light lamp = null!;
         private float born;
+        private readonly bool[] bare = new bool[HoleShape.Corners];
 
         public WallHole Hole { get; private set; } = null!;
         public Transform? Sill;
@@ -66,8 +67,10 @@ namespace Behemoths.Services.Shop
         }
 
         // Corners where nothing was cut take after the ones next to them.
-        private static void Settle(WallHole hole, HoleShape shape)
+        private void Settle(WallHole hole, HoleShape shape)
         {
+            // Beside the wall there is nothing to line, and a strip out there would hang in the air.
+            for (int i = 0; i < HoleShape.Corners; i++) bare[i] = shape.Near[i] > shape.Far[i] && shape.OutlineY[i] > 0.02f;
             const float most = 0.08f;
             float near = 0f, far = hole.Depth;
             for (int lap = 0; lap < 2; lap++)
@@ -107,13 +110,18 @@ namespace Behemoths.Services.Shop
                     vertices.Add(new Vector3(x + inward.x, y, z));
                     uvs.Add(glowing ? new Vector2(0.03f, i / (float)HoleShape.Corners) : new Vector2(around, z));
                 }
-                if (i == 0) continue;
+                if (i == 0 || (bare[k] && bare[last])) continue;
                 int v = vertices.Count - 4;
                 order.AddRange(new[] { v, v + 1, v + 2, v + 2, v + 1, v + 3 });
             }
             // Facing in, whichever way round that came out.
             Vector3 normal = Vector3.Cross(vertices[1] - vertices[0], vertices[2] - vertices[0]);
             if (Vector3.Dot(normal, new Vector3(-vertices[0].x, shape.MiddleY - vertices[0].y, 0f)) < 0f) order.Reverse();
+            if (shape.OnFloor && !glowing)
+            {
+                Step(shape, true, vertices, uvs, order);
+                Step(shape, false, vertices, uvs, order);
+            }
             Mesh mesh = NewMesh("inside");
             mesh.SetVertices(vertices);
             mesh.SetUVs(0, uvs);
@@ -121,6 +129,31 @@ namespace Behemoths.Services.Shop
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
             return mesh;
+        }
+
+        // The front of the doorstep. The floor can be a bit lower than the hole, and you'd look in under it.
+        private static void Step(HoleShape shape, bool front, List<Vector3> vertices, List<Vector2> uvs, List<int> order)
+        {
+            const float down = 0.15f;
+            float left = 0f, right = 0f, z = front ? float.MaxValue : float.MinValue;
+            for (int i = 0; i < HoleShape.Corners; i++)
+            {
+                if (shape.OutlineY[i] > 0.02f) continue;
+                left = Mathf.Min(left, shape.OutlineX[i]);
+                right = Mathf.Max(right, shape.OutlineX[i]);
+                z = front ? Mathf.Min(z, shape.Near[i]) : Mathf.Max(z, shape.Far[i]);
+            }
+            if (right - left < 0.01f) return;
+            // Behind the wall's own face, where that still goes down to the floor.
+            z += front ? 0.01f : -0.01f;
+            float top = shape.Back - shape.Front > 1.2f ? 0.03f : 0.006f;
+            int v = vertices.Count;
+            foreach ((float x, float y) in new[] { (left, top), (right, top), (right, -down), (left, -down) })
+            {
+                vertices.Add(new Vector3(x, y, z));
+                uvs.Add(new Vector2(x, y));
+            }
+            order.AddRange(front ? new[] { v, v + 1, v + 2, v, v + 2, v + 3 } : new[] { v, v + 2, v + 1, v, v + 3, v + 2 });
         }
 
         private Material Charred(Material? wall)

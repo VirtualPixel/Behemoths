@@ -45,20 +45,21 @@ namespace Behemoths.Services.Shop
         /// <summary>
         /// It is stunned for as long as it is held. That keeps it from hurting anyone on the way,
         /// and waking up is what puts it back on its feet and its path, in the game's own code,
-        /// however the ride ended.
+        /// however the ride ended. Asleep is the default for that reason.
         /// </summary>
-        public static bool Monster(Enemy? monster, Vector3 to, float speed, Vector3 pace, Quaternion? facing = null)
+        public static bool Monster(Enemy? monster, Vector3 to, float speed, Vector3 pace, Quaternion? facing = null, bool asleep = true)
         {
             if (monster == null || !monster.isActiveAndEnabled || !monster.EnemyParent.Spawned || monster.CurrentState == EnemyState.Despawn) return false;
             if (monster.HasHealth && monster.Health.dead || monster.Rigidbody.physGrabObject.playerGrabbing.Count > 0) return false;
             Rigidbody body = monster.Rigidbody.rb;
             Vector3 way = to - body.position;
             if (body.isKinematic || way.magnitude > 6f) return false;
-            monster.StateStunned.Set(1f);
+            if (asleep) monster.StateStunned.Set(1f);
             monster.Rigidbody.physGrabObject.OverrideZeroGravity();
             monster.Rigidbody.DeactivateCustomGravity(0.2f);
             body.linearVelocity = Vector3.ClampMagnitude(way * 5f + pace, speed);
-            body.angularVelocity = facing != null ? Turn(body.rotation, facing.Value) : Vector3.MoveTowards(body.angularVelocity, Vector3.zero, 0.5f);
+            // Awake it turns itself.
+            if (asleep) body.angularVelocity = facing != null ? Turn(body.rotation, facing.Value) : Vector3.MoveTowards(body.angularVelocity, Vector3.zero, 0.5f);
             return true;
         }
 

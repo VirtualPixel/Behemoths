@@ -17,6 +17,8 @@ namespace Behemoths.Services.Shop
         {
             public readonly List<MeshFilter> Filters = new();
             public readonly List<Bounds> Bounds = new();
+            public Light[] Lights = System.Array.Empty<Light>();
+            public ParticleSystem[] Flames = System.Array.Empty<ParticleSystem>();
         }
 
         private readonly Dictionary<Transform, Room> rooms = new();
@@ -64,6 +66,9 @@ namespace Behemoths.Services.Shop
                 if (!rooms.TryGetValue(part, out Room room))
                 {
                     rooms[part] = room = new Room();
+                    // Also the ones the game switched off because nobody was near.
+                    room.Lights = part.GetComponentsInChildren<Light>(true);
+                    room.Flames = part.GetComponentsInChildren<ParticleSystem>(true);
                     MeshRenderer[] looks = part.GetComponentsInChildren<MeshRenderer>();
                     foreach (MeshRenderer look in looks)
                     {
@@ -93,7 +98,19 @@ namespace Behemoths.Services.Shop
             Enough();
         }
 
-        private static bool Fixed(MeshRenderer look) =>
+        /// <summary>Every lamp and every flame that belongs to the building.</summary>
+        public IEnumerable<Component> Burning()
+        {
+            foreach (Room room in rooms.Values)
+            {
+                foreach (Light light in room.Lights)
+                    if (light != null && Fixed(light)) yield return light;
+                foreach (ParticleSystem flame in room.Flames)
+                    if (flame != null && Fixed(flame)) yield return flame;
+            }
+        }
+
+        private static bool Fixed(Component look) =>
             look.GetComponentInParent<Rigidbody>() == null && look.GetComponentInParent<EnemyParent>() == null && look.GetComponentInParent<PhysGrabObject>() == null && look.GetComponentInParent<HoleEdge>() == null && look.name != "Behemoth dent";
 
         public void Drop()

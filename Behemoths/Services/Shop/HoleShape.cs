@@ -75,8 +75,8 @@ namespace Behemoths.Services.Shop
                 double angle = Math.PI * 2 * i / Corners;
                 double cos = Math.Cos(angle), sin = Math.Sin(angle);
                 double up = sin > 0 ? height - MiddleY : MiddleY;
-                // Between an oval and a box, so it isn't narrower at your feet than at your hips.
-                double square = onFloor ? 2.5 : 2;
+                // An arch: round at the top, and straight down to the floor so feet and wheels fit too.
+                double square = !onFloor ? 2 : sin > 0 ? 2.5 : 10;
                 double reach = Math.Pow(Math.Pow(Math.Abs(cos) / (width / 2), square) + Math.Pow(Math.Abs(sin) / up, square), -1 / square);
                 // Only ever bites outward. The size asked for is the size you can walk through.
                 double uneven = 1 + 0.05 * (1 + Math.Sin(angle * 3 + a)) / 2 + 0.03 * (1 + Math.Sin(angle * 7 + b)) / 2 + (onFloor ? 0.09 : 0.14) * random.NextDouble();
@@ -223,6 +223,30 @@ namespace Behemoths.Services.Shop
                 l = Math.Min(l, Math.Min(x0, x1));
                 r = Math.Max(r, Math.Max(x0, x1));
             }
+        }
+
+        public bool Inside(float x, float y)
+        {
+            bool inside = false;
+            for (int i = 0, j = Corners - 1; i < Corners; j = i++)
+                if (OutlineY[i] > y != OutlineY[j] > y && x < (OutlineX[j] - OutlineX[i]) * (y - OutlineY[i]) / (OutlineY[j] - OutlineY[i]) + OutlineX[i]) inside = !inside;
+            return inside;
+        }
+
+        /// <summary>How wide something this tall can be and still go straight through the middle.</summary>
+        public float WidthAt(float height)
+        {
+            if (height >= top) return 0f;
+            float most = float.MaxValue;
+            for (int i = 0; i < Corners; i++)
+            {
+                int j = (i + 1) % Corners;
+                float ay = OutlineY[i], by = OutlineY[j], ax = OutlineX[i], bx = OutlineX[j];
+                if (ay > 0.02f && ay <= height) most = Math.Min(most, Math.Abs(ax));
+                if (ay == by || (ay - height) * (by - height) > 0f) continue;
+                most = Math.Min(most, Math.Abs(ax + (bx - ax) * (height - ay) / (by - ay)));
+            }
+            return most * 2f;
         }
 
         private static void Add(List<Box> pieces, in Box wall, float x0, float y0, float x1, float y1)

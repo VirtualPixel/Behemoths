@@ -66,6 +66,7 @@ namespace Behemoths.Services.Shop
             BlackHole.ForgetLevel();
             HiddenHands.ForgetLevel();
             HidingPlace.ForgetLevel();
+            PonyRide.ForgetLevel();
             Speed.Clear();
             Crowd.ForgetLevel();
         }
@@ -91,6 +92,7 @@ namespace Behemoths.Services.Shop
                 if (kind.Id == "Hidden") kit.gameObject.AddComponent<HiddenHands>().Kit = kit;
                 if (kind.Id == "Elsa") kit.gameObject.AddComponent<ElsaFetch>().Kit = kit;
                 if (kind.Id == "Tricycle") kit.gameObject.AddComponent<BellaRide>().Kit = kit;
+                if (kind.Id == "Snatcher") kit.gameObject.AddComponent<PonyRide>().Kit = kit;
                 if (kind.Id == "Runner") kit.gameObject.AddComponent<Whirl>().Kit = kit;
                 if (kind.Id == "ThinMan") kit.gameObject.AddComponent<GazeHold>().Kit = kit;
             }

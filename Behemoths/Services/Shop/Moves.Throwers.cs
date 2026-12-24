@@ -11,7 +11,7 @@ namespace Behemoths.Services.Shop
         {
             During<EnemyHunter>("StateShoot", (hunter, kit) =>
             {
-                if (kit.Count >= (kit.Steps >= 3 ? 2 : 1)) return;
+                if (kit.Count >= (kit.Steps >= 4 ? 2 : 1)) return;
                 // His own aim, which already leads whoever it follows. He just keeps doing it.
                 hunter.AimLogic();
                 hunter.horizontalAimTarget = hunter.investigateAimHorizontal;
@@ -22,7 +22,7 @@ namespace Behemoths.Services.Shop
             Start<EnemyHunter>("StateShootEnd", (hunter, kit) =>
             {
                 kit.Count = 0;
-                kit.Flag = kit.Steps >= 2 && kit.Player == null;
+                kit.Flag = kit.Steps >= 3 && kit.Player == null;
                 kit.Player = null;
             });
             // At his limit he leaves straight from the last shot. Then it's over.

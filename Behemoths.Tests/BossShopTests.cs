@@ -103,6 +103,59 @@ namespace Behemoths.Tests
         }
 
         [Fact]
+        public void OnlyThePonyTakesTheHuntsmanAlong()
+        {
+            Kind seller = Assert.Single(ShopStock.Kinds, k => k.Shelf.Contains(Item.Rider));
+            Assert.Equal("Pony", seller.Name);
+            Assert.Same(ShopStock.Pony, seller);
+            Assert.Equal(1, seller.Limit(Item.Rider));
+            Assert.Equal(0, ShopReceipt.Empty.Count(ShopStock.Pony, Item.Rider));
+
+            var bought = new List<int>();
+            for (int seed = 1; seed <= 200; seed++)
+            {
+                var save = new Dictionary<string, int>();
+                for (int level = 1; level <= 60; level++)
+                {
+                    int now = seed;
+                    if (!new ShopLedger(save).Visit(level, 100, Everybody, () => now, out _).Any(o => o.Item == Item.Rider && o.Now > o.Before)) continue;
+                    bought.Add(level);
+                    break;
+                }
+            }
+            bought.Sort();
+            Assert.True(bought[0] >= 8, $"first at {bought[0]}");
+            Assert.True(bought.Count > 100 && bought[bought.Count / 2] <= 30, $"{bought.Count} of 200 runs, half by {bought[bought.Count / 2]}");
+        }
+
+        [Fact]
+        public void HolesComeEarlyAndTheLinesSaySo()
+        {
+            Kind clown = Named("Clown"), hunter = Named("Huntsman");
+            Assert.DoesNotContain(clown.Steps.Take(2).Concat(hunter.Steps.Take(1)), s => s.Contains("hole") || s.Contains("door"));
+            Assert.All(clown.Steps.Skip(2).Take(3).Concat(hunter.Steps.Skip(1).Take(5)), s => Assert.Contains("hole", s));
+            // Which walls take a big one is up to the walls.
+            Assert.All(clown.Steps.Concat(hunter.Steps), s => Assert.DoesNotContain("cart", s));
+
+            int seen = 0, late = 0;
+            for (int seed = 1; seed <= 300; seed++)
+            {
+                var save = new Dictionary<string, int>();
+                var ledger = new ShopLedger(save);
+                int now = seed;
+                bool Cuts() => ledger.Count(clown, Item.Special) >= 3 || ledger.Count(hunter, Item.Special) >= 2;
+                for (int level = 4; level <= 60; level += 4)
+                {
+                    bool news = ledger.Visit(level, 100, Everybody, () => now, out _).Any(o => o.Item == Item.Special && o.Now > o.Before);
+                    if (level == 24 && Cuts()) seen++;
+                    if (level == 60 && news) late++;
+                }
+            }
+            Assert.True(seen > 150, $"{seen} of 300 runs had holes by level 24");
+            Assert.True(late > 200, $"{late} of 300 runs still had an ability to buy at level 60");
+        }
+
+        [Fact]
         public void ThereIsStillSomethingToBuyAtLevel200()
         {
             var save = new Dictionary<string, int>();
@@ -215,7 +268,7 @@ namespace Behemoths.Tests
             Assert.Equal(4, mentalist.Steps.Length);
             Assert.Contains("slams you 5 times", mentalist.Steps[2]);
             Assert.Contains("slams you 10 times", mentalist.Steps[3]);
-            Assert.Equal(20, mentalist.MinLevel(Item.Special, 4));
+            Assert.Equal(11, mentalist.MinLevel(Item.Special, 4));
         }
 
         /// <summary>Two hosts with the same receipts and different monsters in the next room.</summary>

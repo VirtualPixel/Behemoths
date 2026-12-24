@@ -232,6 +232,7 @@ namespace Behemoths.Services
                 _seenLevel = level;
                 _bosses.Clear();
                 Prune();
+                Shop.WallHoles.LevelNamed();
             }
 
             IsBossLevel = isBossLevel;
